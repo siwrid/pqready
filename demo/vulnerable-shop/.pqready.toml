@@ -1,0 +1,15 @@
+# Risk profile for the demo shop. x = shelf life, y = migration time (years).
+[defaults]
+shelf_life_years = 5
+migration_years = 4
+crqc_year = 2035
+
+[[paths]]
+glob = "payments/*"
+label = "cardholder data (PCI DSS, 10-year retention + disputes)"
+shelf_life_years = 15
+
+[[paths]]
+glob = "legacy/*"
+label = "partner contracts"
+shelf_life_years = 10
