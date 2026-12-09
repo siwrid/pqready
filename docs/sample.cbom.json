@@ -1,0 +1,907 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:4c8a3459-6856-4824-84d4-0f1659fdcdb4",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-09T15:16:07+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "pqready",
+          "version": "0.1.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "target",
+      "name": "vulnerable-shop"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/3DES",
+      "name": "3DES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "legacy/export.js",
+            "line": 7,
+            "additionalContext": "[source] Triple-DES cipher: const cipher = crypto.createCipheriv(\"des-ede3-cbc\", key, iv);"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "weakened"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "AES-256-GCM; 3DES is disallowed by NIST SP 800-131A after 2023"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/AES-256",
+      "name": "AES-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cloudflare.com:443",
+            "additionalContext": "[tls] session cipher: TLSv1.3 TLS_AES_256_GCM_SHA384"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "0.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "info"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ECB",
+      "name": "ECB",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "api/RequestSigner.java",
+            "line": 14,
+            "additionalContext": "[source] ECB mode (JCA default for \"AES\"): return Cipher.getInstance(\"AES\");"
+          },
+          {
+            "location": "payments/tokenize.py",
+            "line": 21,
+            "additionalContext": "[source] ECB mode: return AES.new(key, AES.MODE_ECB).encrypt(data)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "weakened"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "An authenticated mode: GCM or ChaCha20-Poly1305"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ECDH",
+      "name": "ECDH",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/kex.go",
+            "line": 11,
+            "additionalContext": "[source] elliptic-curve key agreement: return ecdh.X25519().GenerateKey(rand.Reader)"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "5.5"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "medium"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ECDSA",
+      "name": "ECDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cloudflare.com:443",
+            "additionalContext": "[tls] certificate public key (leaf): P-256"
+          },
+          {
+            "location": "github.com:22",
+            "additionalContext": "[ssh] host key: ecdsa-sha2-nistp256"
+          },
+          {
+            "location": "api/RequestSigner.java",
+            "line": 7,
+            "additionalContext": "[source] elliptic-curve signature: Signature sig = Signature.getInstance(\"SHA256withECDSA\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "3.5"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "low"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "ML-DSA-65 (FIPS 204), or hybrid ECDSA + ML-DSA during transition"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/Ed25519",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "github.com:22",
+            "additionalContext": "[ssh] host key: ssh-ed25519"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 5,
+            "additionalContext": "[source] Ed25519 signature: SERVICE_KEY = Ed25519PrivateKey.generate()"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "3.5"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "low"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for long-lived roots"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/MD5",
+      "name": "MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "legacy/export.js",
+            "line": 12,
+            "additionalContext": "[source] MD5 hash: return crypto.createHash(\"md5\").update(data).digest(\"hex\");"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "SHA-256 or SHA3-256"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ML-KEM-768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/kex.go",
+            "line": 15,
+            "additionalContext": "[source] post-quantum KEM: return mlkem.GenerateKey768()"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "0.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "info"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/RSA",
+      "name": "RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "payments/tokenize.py",
+            "line": 7,
+            "additionalContext": "[source] RSA key generation/loading: VAULT_KEY = RSA.generate(2048)"
+          },
+          {
+            "location": "payments/tokenize.py",
+            "line": 12,
+            "additionalContext": "[source] RSA encryption: cipher = PKCS1_OAEP.new(VAULT_KEY.publickey())"
+          },
+          {
+            "location": "package.json",
+            "line": 6,
+            "additionalContext": "[dependency] pure-JS TLS/PKI toolkit: node-forge ^1.3.1"
+          },
+          {
+            "location": "requirements.txt",
+            "line": 2,
+            "additionalContext": "[dependency] general crypto toolkit; RSA/ECC APIs: pycryptodome ==3.20.0"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.5"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "ML-KEM-768 (FIPS 203) for key transport; ML-DSA-65 (FIPS 204) for signatures"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/RSA-1024",
+      "name": "RSA-1024",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 80,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "legacy/export.js",
+            "line": 4,
+            "additionalContext": "[source] RSA key generation: const { publicKey, privateKey } = crypto.generateKeyPairSync(\"rsa\", { modulusLength: 1024 });"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "ML-KEM-768 / ML-DSA-65; RSA-1024 is already below current minimums"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/RSA-SIGN",
+      "name": "RSA-SIGN",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "github.com:22",
+            "additionalContext": "[ssh] host key: rsa-sha2-512, rsa-sha2-256"
+          },
+          {
+            "location": "auth/tokens.py",
+            "line": 9,
+            "additionalContext": "[source] JWT RSA signature: return jwt.encode({\"sub\": user_id}, private_pem, algorithm=\"RS256\")"
+          },
+          {
+            "location": "package.json",
+            "line": 5,
+            "additionalContext": "[dependency] JWT signing; RS*/ES* algorithms are quantum-vulnerable: jsonwebtoken ^9.0.2"
+          },
+          {
+            "location": "requirements.txt",
+            "line": 1,
+            "additionalContext": "[dependency] JWT signing; RS*/ES* algorithms are quantum-vulnerable: pyjwt ==2.8.0"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "3.5"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "low"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "ML-DSA-65 (FIPS 204) or a hybrid ML-DSA + ECDSA/RSA composite"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/SHA-1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 63,
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "payments/tokenize.py",
+            "line": 17,
+            "additionalContext": "[source] SHA-1 hash: return hashlib.sha1(pan.encode()).hexdigest()"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "broken"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "9.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "critical"
+        },
+        {
+          "name": "pqready:replacement",
+          "value": "SHA-256 or SHA3-256"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/X25519MLKEM768",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cloudflare.com:443",
+            "additionalContext": "[tls] key exchange (post-quantum hybrid supported): server accepts X25519MLKEM768"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "0.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "info"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/mlkem768x25519-sha256",
+      "name": "mlkem768x25519-sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "certificationLevel": [
+            "unknown"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "encapsulate",
+            "decapsulate"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 3
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "github.com:22",
+            "additionalContext": "[ssh] key exchange (post-quantum hybrid supported): SSH-2.0-5704f3cd; offers mlkem768x25519-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "pqready:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "pqready:classicalStatus",
+          "value": "ok"
+        },
+        {
+          "name": "pqready:maxPriority",
+          "value": "0.0"
+        },
+        {
+          "name": "pqready:maxSeverity",
+          "value": "info"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/jsonwebtoken",
+      "name": "jsonwebtoken",
+      "purl": "pkg:npm/jsonwebtoken",
+      "description": "JWT signing; RS*/ES* algorithms are quantum-vulnerable"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/node-forge",
+      "name": "node-forge",
+      "purl": "pkg:npm/node-forge",
+      "description": "pure-JS TLS/PKI toolkit"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pycryptodome@3.20.0",
+      "name": "pycryptodome",
+      "version": "3.20.0",
+      "purl": "pkg:pypi/pycryptodome@3.20.0",
+      "description": "general crypto toolkit; RSA/ECC APIs"
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pyjwt@2.8.0",
+      "name": "pyjwt",
+      "version": "2.8.0",
+      "purl": "pkg:pypi/pyjwt@2.8.0",
+      "description": "JWT signing; RS*/ES* algorithms are quantum-vulnerable"
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls/cloudflare.com:443",
+      "name": "TLS cloudflare.com:443",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "cryptoRefArray": [
+            "crypto/algorithm/AES-256",
+            "crypto/algorithm/ECDSA",
+            "crypto/algorithm/X25519MLKEM768"
+          ]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/ssh/github.com:22",
+      "name": "SSH github.com:22",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "ssh",
+          "cryptoRefArray": [
+            "crypto/algorithm/ECDSA",
+            "crypto/algorithm/Ed25519",
+            "crypto/algorithm/RSA-SIGN",
+            "crypto/algorithm/mlkem768x25519-sha256"
+          ]
+        }
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:npm/jsonwebtoken",
+      "provides": [
+        "crypto/algorithm/RSA-SIGN"
+      ]
+    },
+    {
+      "ref": "pkg:npm/node-forge",
+      "provides": [
+        "crypto/algorithm/RSA"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/pycryptodome@3.20.0",
+      "provides": [
+        "crypto/algorithm/RSA"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/pyjwt@2.8.0",
+      "provides": [
+        "crypto/algorithm/RSA-SIGN"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls/cloudflare.com:443",
+      "dependsOn": [
+        "crypto/algorithm/AES-256",
+        "crypto/algorithm/ECDSA",
+        "crypto/algorithm/X25519MLKEM768"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/ssh/github.com:22",
+      "dependsOn": [
+        "crypto/algorithm/ECDSA",
+        "crypto/algorithm/Ed25519",
+        "crypto/algorithm/RSA-SIGN",
+        "crypto/algorithm/mlkem768x25519-sha256"
+      ]
+    }
+  ]
+}

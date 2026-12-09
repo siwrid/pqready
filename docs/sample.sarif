@@ -1,0 +1,687 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "pqready",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/siwrid/pqready",
+          "rules": [
+            {
+              "id": "PQR-RSA",
+              "name": "QuantumVulnerableRSA",
+              "shortDescription": {
+                "text": "RSA use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "RSA (pke). Quantum status: broken. Classical status: ok."
+              },
+              "help": {
+                "text": "Recommended replacement: ML-KEM-768 (FIPS 203) for key transport; ML-DSA-65 (FIPS 204) for signatures",
+                "markdown": "**Replace with:** ML-KEM-768 (FIPS 203) for key transport; ML-DSA-65 (FIPS 204) for signatures"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "PQR-ECB",
+              "name": "QuantumVulnerableECB",
+              "shortDescription": {
+                "text": "ECB use (weakened against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "ECB (block-cipher). Quantum status: weakened. Classical status: broken."
+              },
+              "help": {
+                "text": "Recommended replacement: An authenticated mode: GCM or ChaCha20-Poly1305",
+                "markdown": "**Replace with:** An authenticated mode: GCM or ChaCha20-Poly1305"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.0"
+              }
+            },
+            {
+              "id": "PQR-RSA-1024",
+              "name": "QuantumVulnerableRSA1024",
+              "shortDescription": {
+                "text": "RSA-1024 use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "RSA-1024 (pke). Quantum status: broken. Classical status: broken."
+              },
+              "help": {
+                "text": "Recommended replacement: ML-KEM-768 / ML-DSA-65; RSA-1024 is already below current minimums",
+                "markdown": "**Replace with:** ML-KEM-768 / ML-DSA-65; RSA-1024 is already below current minimums"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.0"
+              }
+            },
+            {
+              "id": "PQR-3DES",
+              "name": "QuantumVulnerable3DES",
+              "shortDescription": {
+                "text": "3DES use (weakened against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "3DES (block-cipher). Quantum status: weakened. Classical status: broken."
+              },
+              "help": {
+                "text": "Recommended replacement: AES-256-GCM; 3DES is disallowed by NIST SP 800-131A after 2023",
+                "markdown": "**Replace with:** AES-256-GCM; 3DES is disallowed by NIST SP 800-131A after 2023"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.0"
+              }
+            },
+            {
+              "id": "PQR-MD5",
+              "name": "QuantumVulnerableMD5",
+              "shortDescription": {
+                "text": "MD5 use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "MD5 (hash). Quantum status: broken. Classical status: broken."
+              },
+              "help": {
+                "text": "Recommended replacement: SHA-256 or SHA3-256",
+                "markdown": "**Replace with:** SHA-256 or SHA3-256"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.0"
+              }
+            },
+            {
+              "id": "PQR-SHA-1",
+              "name": "QuantumVulnerableSHA1",
+              "shortDescription": {
+                "text": "SHA-1 use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "SHA-1 (hash). Quantum status: broken. Classical status: broken."
+              },
+              "help": {
+                "text": "Recommended replacement: SHA-256 or SHA3-256",
+                "markdown": "**Replace with:** SHA-256 or SHA3-256"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "9.0"
+              }
+            },
+            {
+              "id": "PQR-ECDH",
+              "name": "QuantumVulnerableECDH",
+              "shortDescription": {
+                "text": "ECDH use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "ECDH (key-agree). Quantum status: broken. Classical status: ok."
+              },
+              "help": {
+                "text": "Recommended replacement: Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange",
+                "markdown": "**Replace with:** Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "PQR-ECDSA",
+              "name": "QuantumVulnerableECDSA",
+              "shortDescription": {
+                "text": "ECDSA use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "ECDSA (signature). Quantum status: broken. Classical status: ok."
+              },
+              "help": {
+                "text": "Recommended replacement: ML-DSA-65 (FIPS 204), or hybrid ECDSA + ML-DSA during transition",
+                "markdown": "**Replace with:** ML-DSA-65 (FIPS 204), or hybrid ECDSA + ML-DSA during transition"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "2.5"
+              }
+            },
+            {
+              "id": "PQR-ED25519",
+              "name": "QuantumVulnerableEd25519",
+              "shortDescription": {
+                "text": "Ed25519 use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "Ed25519 (signature). Quantum status: broken. Classical status: ok."
+              },
+              "help": {
+                "text": "Recommended replacement: ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for long-lived roots",
+                "markdown": "**Replace with:** ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205) for long-lived roots"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "2.5"
+              }
+            },
+            {
+              "id": "PQR-RSA-SIGN",
+              "name": "QuantumVulnerableRSASIGN",
+              "shortDescription": {
+                "text": "RSA-SIGN use (broken against quantum attacks)"
+              },
+              "fullDescription": {
+                "text": "RSA-SIGN (signature). Quantum status: broken. Classical status: ok."
+              },
+              "help": {
+                "text": "Recommended replacement: ML-DSA-65 (FIPS 204) or a hybrid ML-DSA + ECDSA/RSA composite",
+                "markdown": "**Replace with:** ML-DSA-65 (FIPS 204) or a hybrid ML-DSA + ECDSA/RSA composite"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "cryptography",
+                  "post-quantum"
+                ],
+                "security-severity": "2.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "PQR-RSA",
+          "level": "error",
+          "message": {
+            "text": "RSA (RSA key generation/loading), priority 9.5/10. Mosca: shelf life x=15y + migration y=4y = 19y vs. z=9y to a CRQC (2035) -> already at risk (margin +10y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later). Data profile 'cardholder data (PCI DSS, 10-year retention + disputes)' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/payments/tokenize.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "e59639272870"
+          },
+          "properties": {
+            "priority": 9.5,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA",
+          "level": "error",
+          "message": {
+            "text": "RSA (RSA encryption), priority 9.5/10. Mosca: shelf life x=15y + migration y=4y = 19y vs. z=9y to a CRQC (2035) -> already at risk (margin +10y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later). Data profile 'cardholder data (PCI DSS, 10-year retention + disputes)' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/payments/tokenize.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "bd1d4400fd1f"
+          },
+          "properties": {
+            "priority": 9.5,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-ECB",
+          "level": "error",
+          "message": {
+            "text": "ECB (ECB mode (JCA default for \"AES\")), priority 9.0/10. ECB is already breakable with classical computers; fix now, regardless of quantum timelines."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/api/RequestSigner.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "0b31418d2c43"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA-1024",
+          "level": "error",
+          "message": {
+            "text": "RSA-1024 (RSA key generation), priority 9.0/10. RSA-1024 is already breakable with classical computers; fix now, regardless of quantum timelines. Data profile 'partner contracts' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/legacy/export.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "0af9e56ffb7a"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-3DES",
+          "level": "error",
+          "message": {
+            "text": "3DES (Triple-DES cipher), priority 9.0/10. 3DES is already breakable with classical computers; fix now, regardless of quantum timelines. Data profile 'partner contracts' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/legacy/export.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "647106b1351b"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-MD5",
+          "level": "error",
+          "message": {
+            "text": "MD5 (MD5 hash), priority 9.0/10. MD5 is already breakable with classical computers; fix now, regardless of quantum timelines. Data profile 'partner contracts' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/legacy/export.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "8ffdfaa84ec7"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-SHA-1",
+          "level": "error",
+          "message": {
+            "text": "SHA-1 (SHA-1 hash), priority 9.0/10. SHA-1 is already breakable with classical computers; fix now, regardless of quantum timelines. Data profile 'cardholder data (PCI DSS, 10-year retention + disputes)' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/payments/tokenize.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "7d945e6ba6be"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-ECB",
+          "level": "error",
+          "message": {
+            "text": "ECB (ECB mode), priority 9.0/10. ECB is already breakable with classical computers; fix now, regardless of quantum timelines. Data profile 'cardholder data (PCI DSS, 10-year retention + disputes)' applied."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/payments/tokenize.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "74898af95c38"
+          },
+          "properties": {
+            "priority": 9.0,
+            "severity": "critical",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-ECDH",
+          "level": "warning",
+          "message": {
+            "text": "ECDH (elliptic-curve key agreement), priority 5.5/10. Mosca: shelf life x=5y + migration y=4y = 9y vs. z=9y to a CRQC (2035) -> not yet at risk (margin +0y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/internal/kex.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "b996bf65cdd7"
+          },
+          "properties": {
+            "priority": 5.5,
+            "severity": "medium",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA",
+          "level": "warning",
+          "message": {
+            "text": "RSA (pure-JS TLS/PKI toolkit), priority 4.0/10. Mosca: shelf life x=5y + migration y=4y = 9y vs. z=9y to a CRQC (2035) -> not yet at risk (margin +0y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later). Library dependency only: use of the vulnerable algorithm is likely but not confirmed in code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/package.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 6
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "15f48b78824b"
+          },
+          "properties": {
+            "priority": 4.0,
+            "severity": "medium",
+            "scanner": "dependency"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA",
+          "level": "warning",
+          "message": {
+            "text": "RSA (general crypto toolkit; RSA/ECC APIs), priority 4.0/10. Mosca: shelf life x=5y + migration y=4y = 9y vs. z=9y to a CRQC (2035) -> not yet at risk (margin +0y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later). Library dependency only: use of the vulnerable algorithm is likely but not confirmed in code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/requirements.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "80ed13982b87"
+          },
+          "properties": {
+            "priority": 4.0,
+            "severity": "medium",
+            "scanner": "dependency"
+          }
+        },
+        {
+          "ruleId": "PQR-ECDSA",
+          "level": "note",
+          "message": {
+            "text": "ECDSA (elliptic-curve signature), priority 2.5/10. Signature: forgeable only once a CRQC exists, so shelf life does not apply. Migration y=4y vs. z=9y -> margin -5y."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/api/RequestSigner.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "8eabe15d4b6a"
+          },
+          "properties": {
+            "priority": 2.5,
+            "severity": "low",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-ED25519",
+          "level": "note",
+          "message": {
+            "text": "Ed25519 (Ed25519 signature), priority 2.5/10. Signature: forgeable only once a CRQC exists, so shelf life does not apply. Migration y=4y vs. z=9y -> margin -5y."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/auth/tokens.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "33712a0aa87b"
+          },
+          "properties": {
+            "priority": 2.5,
+            "severity": "low",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA-SIGN",
+          "level": "note",
+          "message": {
+            "text": "RSA-SIGN (JWT RSA signature), priority 2.5/10. Signature: forgeable only once a CRQC exists, so shelf life does not apply. Migration y=4y vs. z=9y -> margin -5y."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/auth/tokens.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "d23a46378fb8"
+          },
+          "properties": {
+            "priority": 2.5,
+            "severity": "low",
+            "scanner": "source"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA-SIGN",
+          "level": "note",
+          "message": {
+            "text": "RSA-SIGN (JWT signing; RS*/ES* algorithms are quantum-vulnerable), priority 1.0/10. Signature: forgeable only once a CRQC exists, so shelf life does not apply. Migration y=4y vs. z=9y -> margin -5y. Library dependency only: use of the vulnerable algorithm is likely but not confirmed in code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/package.json",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "014b8e0dff11"
+          },
+          "properties": {
+            "priority": 1.0,
+            "severity": "low",
+            "scanner": "dependency"
+          }
+        },
+        {
+          "ruleId": "PQR-RSA-SIGN",
+          "level": "note",
+          "message": {
+            "text": "RSA-SIGN (JWT signing; RS*/ES* algorithms are quantum-vulnerable), priority 1.0/10. Signature: forgeable only once a CRQC exists, so shelf life does not apply. Migration y=4y vs. z=9y -> margin -5y. Library dependency only: use of the vulnerable algorithm is likely but not confirmed in code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/vulnerable-shop/requirements.txt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "pqready/v1": "8e320ccd58a2"
+          },
+          "properties": {
+            "priority": 1.0,
+            "severity": "low",
+            "scanner": "dependency"
+          }
+        }
+      ]
+    }
+  ]
+}
