@@ -1,0 +1,170 @@
+"""Scan source files for crypto API calls.
+
+Just regexes, one line at a time. Fast and easy to read, but it misses things like
+key sizes stored in variables. See the README limitations."""
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from ..algorithms import get
+from ..models import Finding
+
+LANGS = {
+    ".py": "py",
+    ".js": "js", ".mjs": "js", ".cjs": "js", ".ts": "js", ".tsx": "js", ".jsx": "js",
+    ".java": "java", ".kt": "java",
+    ".go": "go",
+    ".pem": "pem", ".key": "pem", ".crt": "pem", ".cer": "pem",
+}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "dist",
+             "build", ".tox", ".mypy_cache", ".pytest_cache", "vendor", "target"}
+MAX_FILE_BYTES = 2_000_000
+
+
+@dataclass(frozen=True)
+class Rule:
+    langs: str        # space-separated language keys
+    pattern: re.Pattern
+    algorithm: str
+    context: str
+
+
+def _r(langs: str, regex: str, algorithm: str, context: str, flags: int = 0) -> Rule:
+    return Rule(langs, re.compile(regex, flags), algorithm, context)
+
+
+I = re.IGNORECASE
+RULES: list[Rule] = [
+    # --- Python (cryptography, pycryptodome, hashlib, PyJWT, liboqs) ---
+    _r("py", r"rsa\.generate_private_key|RSA\.generate\(|RSA\.import_key|load_pem_private_key", "RSA", "RSA key generation/loading"),
+    _r("py", r"PKCS1_OAEP|PKCS1_v1_5|padding\.OAEP", "RSA", "RSA encryption"),
+    _r("py", r"padding\.PSS|pss\.new\(|pkcs1_15\.new\(", "RSA-SIGN", "RSA signature"),
+    _r("py", r"ec\.generate_private_key|ec\.ECDSA\(|ECC\.generate|DSS\.new", "ECDSA", "elliptic-curve signature"),
+    _r("py", r"ec\.ECDH\(", "ECDH", "elliptic-curve key agreement"),
+    _r("py", r"X25519PrivateKey", "X25519", "X25519 key agreement"),
+    _r("py", r"Ed25519PrivateKey|SigningKey\.generate", "Ed25519", "Ed25519 signature"),
+    _r("py", r"dsa\.generate_private_key|DSA\.generate\(", "DSA", "DSA signature"),
+    _r("py", r"dh\.generate_parameters", "DH", "finite-field Diffie-Hellman"),
+    _r("py", r"hashlib\.md5|MD5\.new|hashes\.MD5|new\(\s*['\"]md5", "MD5", "MD5 hash"),
+    _r("py", r"hashlib\.sha1\b|SHA1?\.new|hashes\.SHA1\b|new\(\s*['\"]sha1", "SHA-1", "SHA-1 hash"),
+    _r("py", r"\bDES3\.new|TripleDES", "3DES", "Triple-DES cipher"),
+    _r("py", r"\bDES\.new", "DES", "DES cipher"),
+    _r("py", r"\bARC4\.new|algorithms\.ARC4", "RC4", "RC4 cipher"),
+    _r("py", r"AES\.MODE_ECB|modes\.ECB", "ECB", "ECB mode"),
+    _r("py js go java", r"['\"](RS|PS)(256|384|512)['\"]", "RSA-SIGN", "JWT RSA signature"),
+    _r("py js go java", r"['\"]ES(256|384|512)['\"]", "ECDSA", "JWT ECDSA signature"),
+    _r("py", r"oqs\.KeyEncapsulation|ML_?KEM|Kyber", "ML-KEM-768", "post-quantum KEM", I),
+    _r("py", r"oqs\.Signature|ML_?DSA|Dilithium", "ML-DSA-65", "post-quantum signature", I),
+
+    # --- JavaScript / TypeScript (node:crypto, WebCrypto, libraries) ---
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]rsa", "RSA", "RSA key generation"),
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]ec['\"]|name:\s*['\"]ECDSA", "ECDSA", "elliptic-curve signature"),
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]ed25519|name:\s*['\"]Ed25519", "Ed25519", "Ed25519 signature"),
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]x25519|name:\s*['\"]X25519", "X25519", "X25519 key agreement"),
+    _r("js", r"createECDH\(|name:\s*['\"]ECDH", "ECDH", "elliptic-curve key agreement"),
+    _r("js", r"createDiffieHellman\(|getDiffieHellman\(", "DH", "finite-field Diffie-Hellman"),
+    _r("js", r"new\s+NodeRSA|publicEncrypt\(|privateDecrypt\(|name:\s*['\"]RSA-OAEP", "RSA", "RSA encryption"),
+    _r("js", r"name:\s*['\"](RSASSA-PKCS1-v1_5|RSA-PSS)", "RSA-SIGN", "RSA signature"),
+    _r("js", r"createHash\(\s*['\"]md5|CryptoJS\.MD5", "MD5", "MD5 hash"),
+    _r("js", r"createHash\(\s*['\"]sha1|CryptoJS\.SHA1|['\"]SHA-1['\"]", "SHA-1", "SHA-1 hash"),
+    _r("js", r"createCipheriv\(\s*['\"]des-ede3|CryptoJS\.TripleDES", "3DES", "Triple-DES cipher"),
+    _r("js", r"createCipheriv\(\s*['\"]des-(cbc|ecb)|CryptoJS\.DES\b", "DES", "DES cipher"),
+    _r("js", r"createCipheriv\(\s*['\"]rc4|CryptoJS\.RC4", "RC4", "RC4 cipher"),
+    _r("js", r"createCipheriv\(\s*['\"]aes-\d+-ecb|mode\.ECB", "ECB", "ECB mode"),
+    _r("js", r"createCipheriv\(\s*['\"]aes-128-(gcm|cbc|ctr)", "AES-128", "AES-128 cipher"),
+    _r("js", r"ml_kem|mlkem|MlKem|kyber", "ML-KEM-768", "post-quantum KEM", I),
+
+    # --- Java / Kotlin (JCA) ---
+    _r("java", r"KeyPairGenerator\.getInstance\(\s*\"RSA\"", "RSA", "RSA key generation"),
+    _r("java", r"Cipher\.getInstance\(\s*\"RSA", "RSA", "RSA encryption"),
+    _r("java", r"Signature\.getInstance\(\s*\"\w*with(RSA|RSA/PSS)\"", "RSA-SIGN", "RSA signature"),
+    _r("java", r"KeyPairGenerator\.getInstance\(\s*\"EC\"|Signature\.getInstance\(\s*\"\w*withECDSA\"", "ECDSA", "elliptic-curve signature"),
+    _r("java", r"KeyAgreement\.getInstance\(\s*\"(ECDH|X25519|XDH)\"", "ECDH", "elliptic-curve key agreement"),
+    _r("java", r"KeyAgreement\.getInstance\(\s*\"(DH|DiffieHellman)\"", "DH", "finite-field Diffie-Hellman"),
+    _r("java", r"getInstance\(\s*\"(DSA|SHA\d*withDSA)\"", "DSA", "DSA signature"),
+    _r("java", r"getInstance\(\s*\"Ed25519\"", "Ed25519", "Ed25519 signature"),
+    _r("java", r"MessageDigest\.getInstance\(\s*\"MD5\"", "MD5", "MD5 hash"),
+    _r("java", r"MessageDigest\.getInstance\(\s*\"SHA-?1\"", "SHA-1", "SHA-1 hash"),
+    _r("java", r"Cipher\.getInstance\(\s*\"DESede", "3DES", "Triple-DES cipher"),
+    _r("java", r"Cipher\.getInstance\(\s*\"DES[/\"]", "DES", "DES cipher"),
+    _r("java", r"Cipher\.getInstance\(\s*\"(ARCFOUR|RC4)", "RC4", "RC4 cipher"),
+    # Plain "AES" in JCA defaults to AES/ECB/PKCS5Padding
+    _r("java", r"Cipher\.getInstance\(\s*\"AES(/ECB[^\"]*)?\"", "ECB", "ECB mode (JCA default for \"AES\")"),
+    _r("java", r"ML-?KEM|Kyber", "ML-KEM-768", "post-quantum KEM", I),
+    _r("java", r"ML-?DSA|Dilithium", "ML-DSA-65", "post-quantum signature", I),
+
+    # --- Go (standard library) ---
+    _r("go", r"rsa\.(GenerateKey|EncryptOAEP|EncryptPKCS1v15|DecryptOAEP)", "RSA", "RSA key generation/encryption"),
+    _r("go", r"rsa\.(SignPKCS1v15|SignPSS)", "RSA-SIGN", "RSA signature"),
+    _r("go", r"ecdsa\.(GenerateKey|Sign|SignASN1)", "ECDSA", "elliptic-curve signature"),
+    _r("go", r"ed25519\.(GenerateKey|Sign)", "Ed25519", "Ed25519 signature"),
+    _r("go", r"ecdh\.(X25519|P256|P384|P521)\(\)", "ECDH", "elliptic-curve key agreement"),
+    _r("go", r"\bmd5\.(New|Sum)", "MD5", "MD5 hash"),
+    _r("go", r"\bsha1\.(New|Sum)", "SHA-1", "SHA-1 hash"),
+    _r("go", r"des\.NewTripleDESCipher", "3DES", "Triple-DES cipher"),
+    _r("go", r"des\.NewCipher", "DES", "DES cipher"),
+    _r("go", r"rc4\.NewCipher", "RC4", "RC4 cipher"),
+    _r("go", r"mlkem\.(GenerateKey|NewEncapsulationKey)|X25519MLKEM768", "ML-KEM-768", "post-quantum KEM"),
+
+    # --- Key material on disk ---
+    _r("pem", r"-----BEGIN RSA (PRIVATE|PUBLIC) KEY-----", "RSA", "RSA key file"),
+    _r("pem", r"-----BEGIN EC PRIVATE KEY-----", "ECDSA", "EC key file"),
+    _r("pem", r"-----BEGIN DSA PRIVATE KEY-----", "DSA", "DSA key file"),
+]
+
+COMMENT = re.compile(r"^\s*(#|//|\*|/\*)")
+# Import statements name an API but do not use it; the call site is the finding.
+IMPORT = re.compile(r"^\s*(from\s+\S+\s+import\s|import\s+[\w.{*]|import\s*\(|package\s)")
+SMALL_RSA = re.compile(r"\b(512|768|1024)\b")
+
+
+def iter_files(root: Path):
+    if root.is_file():
+        yield root
+        return
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in SKIP_DIRS)
+        for name in sorted(filenames):
+            yield Path(dirpath) / name
+
+
+def scan_file(path: Path, display: str) -> list[Finding]:
+    lang = LANGS.get(path.suffix.lower())
+    if not lang:
+        return []
+    try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            return []
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    rules = [r for r in RULES if lang in r.langs.split()]
+    findings: list[Finding] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if lang != "pem" and (COMMENT.match(line) or IMPORT.match(line)):
+            continue
+        seen: set[str] = set()
+        for rule in rules:
+            if not rule.pattern.search(line):
+                continue
+            name = rule.algorithm
+            if name == "RSA" and SMALL_RSA.search(line):
+                name = "RSA-1024"
+            if name in seen:
+                continue
+            seen.add(name)
+            findings.append(Finding(get(name), "source", display, lineno,
+                                    evidence=line.strip()[:200], context=rule.context))
+    return findings
+
+
+def scan(root: Path) -> list[Finding]:
+    root = root.resolve()
+    base = root if root.is_dir() else root.parent
+    out: list[Finding] = []
+    for path in iter_files(root):
+        out.extend(scan_file(path, path.relative_to(base).as_posix()))
+    return out
