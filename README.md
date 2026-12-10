@@ -138,6 +138,53 @@ If you want deeper code analysis, look at [CBOMkit](https://github.com/PQCA/cbom
 much better job on Java and Python source. pqready is more about the ranking and checking live
 servers.
 
+## Tested on real projects
+
+I ran pqready on 7 open-source projects that use a lot of crypto and checked every finding
+by hand. A finding counts as correct if that line really uses, configures or names the
+algorithm (a call, an algorithm setting like `"RS256"`, or a key file). Comments, imports and
+type hints count as wrong.
+
+**First run (5 projects): 221 findings, 41 wrong (81% correct).** Most of the wrong ones came
+from paramiko. The ML-KEM rule matched comments and constants, imports split over several lines
+counted as usage, and `load_pem_private_key` was labelled RSA even though it loads any key type.
+It also missed `sha1()` and `md5()` when imported directly, and the python-ecdsa and python-rsa
+libraries. I fixed all of that and added tests for it.
+
+Since I tuned the rules on those 5 projects, their new score says nothing on its own. So I also
+ran it on 2 projects I hadn't looked at:
+
+| Project | Set | Findings | Wrong | Correct |
+|---|---|---:|---:|---:|
+| paramiko (Python, SSH) | tuning | 37 | 0 | 100% |
+| python-jose (Python, JWT) | tuning | 43 | 0 | 100% |
+| node-jsonwebtoken (JS) | tuning | 61 | 0 | 100% |
+| jjwt (Java) | tuning | 18 | 0 | 100% |
+| golang-jwt (Go) | tuning | 33 | 0 | 100% |
+| **pyjwt (Python)** | **held-out** | **94** | **4** | **96%** |
+| **ssh2 (JS, SSH)** | **held-out** | **11** | **0** | **100%** |
+
+The held-out numbers are the honest ones: 96% of findings were correct. The 4 wrong ones are
+algorithm names inside docstrings.
+
+**What it misses.** This only measures how many findings are right, not how many it finds.
+Searching by hand, I found these misses:
+
+- SSH algorithm names like `'ssh-rsa'` and `'ecdsa-sha2-nistp256'` (ssh2)
+- `padding.PKCS1v15()`, and `ECDSA(...)` when imported directly (pyjwt)
+- key files in the generic `BEGIN PRIVATE KEY` format, which don't say which algorithm they hold
+- anything where the algorithm name sits in a variable, which hides most of jjwt's actual crypto code
+
+**Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the same 7
+projects. It found 10 issues in total: 6 SHA-1/MD5 uses (pqready finds all of them, but only
+since the fix above), 2 JWT "none" algorithm cases and 2 ciphers without an IV. pqready doesn't
+look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
+rules aren't about quantum risk. That's the gap pqready is for.
+
+**CBOMkit** needs Docker, so it's not in this table yet.
+
+To rerun it all: `python bench/run.py` (clones each project at the exact commit I used).
+
 ## Running the tests
 
 ```bash
@@ -152,7 +199,8 @@ I also wrote a short [threat model](docs/threat-model.md) for the scanner itself
 
 ## Ideas for later
 
-- Compare results with CBOMkit on a few real open-source projects
+- Add CBOMkit to the benchmark
+- Catch the misses listed above (SSH algorithm names first)
 - Check the full certificate chain
 - Connect it with SBOMs for the EU Cyber Resilience Act
 - Smarter Python scanning using the AST instead of regex

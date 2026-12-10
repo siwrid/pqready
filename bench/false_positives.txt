@@ -1,0 +1,6 @@
+# Findings I checked by hand and judged wrong: project  file:line  algorithm  why
+# Everything pqready reports that is not listed here was checked and judged correct.
+pyjwt  jwt/api_jws.py:108  RSA-SIGN  docstring example
+pyjwt  jwt/api_jwt.py:111  ECDSA     docstring
+pyjwt  jwt/api_jwt.py:204  ECDSA     docstring
+pyjwt  jwt/api_jwt.py:331  ECDSA     docstring

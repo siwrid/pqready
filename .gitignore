@@ -5,3 +5,7 @@ __pycache__/
 pqready.cbom.json
 pqready.sarif
 pqready-report.html
+report.html
+*.cbom.json
+!docs/sample.cbom.json
+bench/repos/
