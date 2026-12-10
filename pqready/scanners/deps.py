@@ -121,12 +121,23 @@ def scan_go_mod(path: Path, rel: str) -> list[Finding]:
     return out
 
 
+def _tag(block: str, name: str) -> str:
+    m = re.search(rf"<{name}>\s*([^<\s]+)\s*</{name}>", block)
+    return m.group(1) if m else ""
+
+
 def scan_pom(path: Path, rel: str) -> list[Finding]:
     text = path.read_text()
+    # The project's own groupId (or its parent's): dependencies on sibling modules aren't third-party crypto.
+    head = re.sub(r"<dependencies>.*|<build>.*", "", text, flags=re.S)
+    own = {_tag(head, "groupId"), "${project.groupId}"} - {""}
     out = []
-    for m in re.finditer(r"<artifactId>\s*([^<\s]+)\s*</artifactId>\s*(?:<version>\s*([^<\s]+))?", text):
-        line = text.count("\n", 0, m.start()) + 1
-        if f := _find("maven", m.group(1), m.group(2) or "", rel, line):
+    for m in re.finditer(r"<dependency>(.*?)</dependency>", text, re.S):
+        block = m.group(1)
+        if _tag(block, "groupId") in own:
+            continue
+        line = text.count("\n", 0, m.start()) + 1 + block[:block.find("<artifactId>")].count("\n")
+        if f := _find("maven", _tag(block, "artifactId"), _tag(block, "version"), rel, line):
             out.append(f)
     return out
 

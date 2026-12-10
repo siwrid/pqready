@@ -39,25 +39,27 @@ def _r(langs: str, regex: str, algorithm: str, context: str, flags: int = 0) -> 
 I = re.IGNORECASE
 RULES: list[Rule] = [
     # --- Python (cryptography, pycryptodome, hashlib, PyJWT, liboqs) ---
-    _r("py", r"rsa\.generate_private_key|RSA\.generate\(|RSA\.import_key|load_pem_private_key", "RSA", "RSA key generation/loading"),
+    _r("py", r"rsa\.generate_private_key|RSA\.generate\(|RSA\.import_key", "RSA", "RSA key generation/loading"),
+    _r("py", r"\w*rsa\.(newkeys|sign|verify|encrypt|decrypt)\(", "RSA", "RSA (python-rsa library)"),
     _r("py", r"PKCS1_OAEP|PKCS1_v1_5|padding\.OAEP", "RSA", "RSA encryption"),
     _r("py", r"padding\.PSS|pss\.new\(|pkcs1_15\.new\(", "RSA-SIGN", "RSA signature"),
     _r("py", r"ec\.generate_private_key|ec\.ECDSA\(|ECC\.generate|DSS\.new", "ECDSA", "elliptic-curve signature"),
+    _r("py", r"ecdsa\.(keys\.)?(SigningKey|VerifyingKey)\.(from_\w+|generate)\(", "ECDSA", "ECDSA (python-ecdsa library)"),
     _r("py", r"ec\.ECDH\(", "ECDH", "elliptic-curve key agreement"),
-    _r("py", r"X25519PrivateKey", "X25519", "X25519 key agreement"),
-    _r("py", r"Ed25519PrivateKey|SigningKey\.generate", "Ed25519", "Ed25519 signature"),
+    _r("py", r"X25519PrivateKey\.(generate|from_private_bytes)\(", "X25519", "X25519 key agreement"),
+    _r("py", r"Ed25519PrivateKey\.(generate|from_private_bytes)\(|nacl\.signing\.SigningKey\(", "Ed25519", "Ed25519 signature"),
     _r("py", r"dsa\.generate_private_key|DSA\.generate\(", "DSA", "DSA signature"),
     _r("py", r"dh\.generate_parameters", "DH", "finite-field Diffie-Hellman"),
-    _r("py", r"hashlib\.md5|MD5\.new|hashes\.MD5|new\(\s*['\"]md5", "MD5", "MD5 hash"),
-    _r("py", r"hashlib\.sha1\b|SHA1?\.new|hashes\.SHA1\b|new\(\s*['\"]sha1", "SHA-1", "SHA-1 hash"),
+    _r("py", r"hashlib\.md5|MD5\.new|hashes\.MD5|new\(\s*['\"]md5|(?<![\w.])md5\(", "MD5", "MD5 hash"),
+    _r("py", r"hashlib\.sha1\b|\bSHA1?\.new|hashes\.SHA1\b|new\(\s*['\"]sha1|(?<![\w.])sha1\(", "SHA-1", "SHA-1 hash"),
     _r("py", r"\bDES3\.new|TripleDES", "3DES", "Triple-DES cipher"),
     _r("py", r"\bDES\.new", "DES", "DES cipher"),
     _r("py", r"\bARC4\.new|algorithms\.ARC4", "RC4", "RC4 cipher"),
     _r("py", r"AES\.MODE_ECB|modes\.ECB", "ECB", "ECB mode"),
     _r("py js go java", r"['\"](RS|PS)(256|384|512)['\"]", "RSA-SIGN", "JWT RSA signature"),
     _r("py js go java", r"['\"]ES(256|384|512)['\"]", "ECDSA", "JWT ECDSA signature"),
-    _r("py", r"oqs\.KeyEncapsulation|ML_?KEM|Kyber", "ML-KEM-768", "post-quantum KEM", I),
-    _r("py", r"oqs\.Signature|ML_?DSA|Dilithium", "ML-DSA-65", "post-quantum signature", I),
+    _r("py", r"oqs\.KeyEncapsulation\(|MLKEM\d+(Private|Public)Key\.\w+\(|\.(encapsulate|decapsulate)\(|['\"](mlkem768x25519-sha256|X25519MLKEM768)['\"]", "ML-KEM-768", "post-quantum KEM"),
+    _r("py", r"oqs\.Signature\(|MLDSA\d+(Private|Public)Key\.\w+\(", "ML-DSA-65", "post-quantum signature"),
 
     # --- JavaScript / TypeScript (node:crypto, WebCrypto, libraries) ---
     _r("js", r"generateKeyPair(Sync)?\(\s*['\"]rsa", "RSA", "RSA key generation"),
@@ -75,7 +77,7 @@ RULES: list[Rule] = [
     _r("js", r"createCipheriv\(\s*['\"]rc4|CryptoJS\.RC4", "RC4", "RC4 cipher"),
     _r("js", r"createCipheriv\(\s*['\"]aes-\d+-ecb|mode\.ECB", "ECB", "ECB mode"),
     _r("js", r"createCipheriv\(\s*['\"]aes-128-(gcm|cbc|ctr)", "AES-128", "AES-128 cipher"),
-    _r("js", r"ml_kem|mlkem|MlKem|kyber", "ML-KEM-768", "post-quantum KEM", I),
+    _r("js", r"ml_kem(512|768|1024)\.\w+\(|['\"](X25519MLKEM768|mlkem768x25519-sha256|ML-KEM-\d+)['\"]", "ML-KEM-768", "post-quantum KEM"),
 
     # --- Java / Kotlin (JCA) ---
     _r("java", r"KeyPairGenerator\.getInstance\(\s*\"RSA\"", "RSA", "RSA key generation"),
@@ -93,8 +95,8 @@ RULES: list[Rule] = [
     _r("java", r"Cipher\.getInstance\(\s*\"(ARCFOUR|RC4)", "RC4", "RC4 cipher"),
     # Plain "AES" in JCA defaults to AES/ECB/PKCS5Padding
     _r("java", r"Cipher\.getInstance\(\s*\"AES(/ECB[^\"]*)?\"", "ECB", "ECB mode (JCA default for \"AES\")"),
-    _r("java", r"ML-?KEM|Kyber", "ML-KEM-768", "post-quantum KEM", I),
-    _r("java", r"ML-?DSA|Dilithium", "ML-DSA-65", "post-quantum signature", I),
+    _r("java", r"\"(ML-KEM(-\d+)?|Kyber\d*)\"|MLKEMParameterSpec|KyberParameterSpec", "ML-KEM-768", "post-quantum KEM"),
+    _r("java", r"\"(ML-DSA(-\d+)?|Dilithium\d*)\"|MLDSAParameterSpec|DilithiumParameterSpec", "ML-DSA-65", "post-quantum signature"),
 
     # --- Go (standard library) ---
     _r("go", r"rsa\.(GenerateKey|EncryptOAEP|EncryptPKCS1v15|DecryptOAEP)", "RSA", "RSA key generation/encryption"),
@@ -143,8 +145,18 @@ def scan_file(path: Path, display: str) -> list[Finding]:
         return []
     rules = [r for r in RULES if lang in r.langs.split()]
     findings: list[Finding] = []
+    closer = ""                     # inside a multi-line import: skip until this character
     for lineno, line in enumerate(text.splitlines(), 1):
-        if lang != "pem" and (COMMENT.match(line) or IMPORT.match(line)):
+        if closer:
+            if closer in line:
+                closer = ""
+            continue
+        if lang != "pem" and IMPORT.match(line):
+            for opener, close in (("(", ")"), ("{", "}")):
+                if line.count(opener) > line.count(close):
+                    closer = close
+            continue
+        if lang != "pem" and COMMENT.match(line):
             continue
         seen: set[str] = set()
         for rule in rules:

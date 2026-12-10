@@ -35,3 +35,15 @@ def test_purl_and_malformed_manifest(tmp_path):
 def test_purl_exact_pins(tmp_path):
     (tmp_path / "requirements.txt").write_text("PyJWT==2.8.0\necdsa>=0.18\n")
     assert sorted(f.purl for f in deps.scan(tmp_path)) == ["pkg:pypi/ecdsa", "pkg:pypi/pyjwt@2.8.0"]
+
+
+def test_pom_skips_own_modules_and_plugins(tmp_path):
+    (tmp_path / "pom.xml").write_text("""<project>
+  <groupId>io.jsonwebtoken</groupId><artifactId>jjwt-root</artifactId>
+  <dependencies>
+    <dependency><groupId>io.jsonwebtoken</groupId><artifactId>jjwt-api</artifactId></dependency>
+    <dependency><groupId>com.nimbusds</groupId><artifactId>nimbus-jose-jwt</artifactId><version>9.40</version></dependency>
+  </dependencies>
+</project>""")
+    [f] = deps.scan(tmp_path)
+    assert f.purl == "pkg:maven/nimbus-jose-jwt@9.40" and f.line == 5
