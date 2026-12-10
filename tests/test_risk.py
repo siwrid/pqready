@@ -61,3 +61,10 @@ def test_readiness():
     fs = [score(f("RSA"), cfg()), score(f("ML-KEM-768"), cfg())]
     r = readiness(fs)
     assert r["percent_safe"] == 50 and r["total"] == 2
+
+
+def test_test_code_ranks_below_production():
+    prod = score(f("RSA", loc="src/crypto.py"), cfg()).priority
+    for loc in ("tests/test_x.py", "test/rsa.tests.js", "rsa_test.go", "src/test/java/RsaTest.java"):
+        s = score(f("RSA", loc=loc), cfg())
+        assert s.priority == prod - 2 and "Test code" in s.reasons[-1], loc

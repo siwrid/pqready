@@ -9,11 +9,16 @@ from __future__ import annotations
 
 import datetime as dt
 import fnmatch
+import re
 import tomllib
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .models import Finding
+
+# Test code and fixtures: still worth listing, but fix production code first.
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|testdata|spec|fixtures)/|_test\.(go|py)$|(^|/)test_[^/]*\.py$"
+                       r"|\.(test|tests|spec)\.[jt]sx?$|Tests?\.(java|kt)$")
 
 
 @dataclass
@@ -103,6 +108,9 @@ def score(f: Finding, cfg: Config) -> Finding:
     if s > 0 and f.is_network:
         s += 1.0
         reasons.append("Internet-facing endpoint: any on-path observer can record the traffic.")
+    if s > 0 and f.scanner == "source" and TEST_PATH.search(f.location):
+        s -= 2.0
+        reasons.append("Test code or fixture: fix production code first.")
     if s > 0 and f.scanner == "dependency":
         s -= 1.5
         reasons.append("Library dependency only: use of the vulnerable algorithm is likely but not confirmed in code.")
