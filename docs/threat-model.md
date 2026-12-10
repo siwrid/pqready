@@ -12,8 +12,12 @@ isn't much use, so I went through what could go wrong.
 ## What could go wrong and what I did about it
 
 **Scanning a malicious repo runs its code.**
-pqready only reads files as text. It never imports, builds or runs anything from the repo.
-Dependency files are parsed with `json` and `tomllib`, not executed.
+pqready only reads files. It never imports, builds or runs anything from the repo.
+Dependency files are parsed with `json` and `tomllib`, not executed. Key and certificate
+files are base64-decoded and their ASN.1 parsed by my own small parser, so a hostile key file
+is the one place that handles untrusted binary data. Any parse error just skips that file.
+I fuzzed it with 30,000 corrupted keys and certificates: no crashes, no hangs. A smaller
+version of that runs in the tests.
 
 **Huge files or folders slow the scan to a crawl.**
 Files over 2 MB are skipped, and so are folders like `node_modules`, `vendor` and `.venv`.

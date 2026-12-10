@@ -158,3 +158,27 @@ def test_code_after_multiline_string_is_scanned(tmp_path):
         '"""\n'
         'assert k.get_name() == "ssh-ed25519"\n')
     assert _index(source.scan(tmp_path)) == {("a.py", 4, "Ed25519")}
+
+
+@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
+def test_corrupted_key_files_never_crash(tmp_path):
+    import base64
+    import random
+    from pqready.scanners import pem
+    key = tmp_path / "k.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:1024", "-nodes", "-keyout", str(key),
+                    "-out", str(tmp_path / "c.crt"), "-subj", "/CN=x", "-days", "1"], check=True, capture_output=True)
+    seeds = []
+    for f, kind in ((key, "PRIVATE KEY"), (tmp_path / "c.crt", "CERTIFICATE")):
+        seeds.append((kind, base64.b64decode("".join(f.read_text().splitlines()[1:-1]))))
+    rng = random.Random(0)
+    for _ in range(3000):
+        kind, der = rng.choice(seeds)
+        b = bytearray(der)
+        for _ in range(rng.randint(1, 5)):
+            if rng.random() < 0.6 and b:
+                b[rng.randrange(len(b))] = rng.randrange(256)
+            else:
+                b = b[:rng.randrange(len(b) + 1)]
+        text = f"-----BEGIN {kind}-----\n{base64.b64encode(bytes(b)).decode()}\n-----END {kind}-----\n"
+        pem.scan_text(text, "x.pem")      # must not raise

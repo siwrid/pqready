@@ -73,7 +73,7 @@ def scan_text(text: str, display: str) -> list[Finding]:
             elif kind == "OPENSSH PRIVATE KEY":
                 key = next((alg for marker, alg in OPENSSH_TYPES if marker in der), "")
                 found.append((key, "OpenSSH private key file", key))
-        except (IndexError, ValueError):
+        except Exception:       # a broken or hostile key file must never stop the scan
             continue
         for alg, context, evidence in found:
             if alg in ("RSA", "RSA-SIGN", "RSA-1024", "ECDSA", "Ed25519", "Ed448", "X25519", "X448", "DSA", "DH",
