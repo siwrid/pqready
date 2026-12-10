@@ -42,6 +42,8 @@ CATALOGUE: dict[str, Algorithm] = {a.name: a for a in [
        replacement="Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange"),
     _A("X25519", "key-agree", "key-establishment", "broken", classical_bits=128,
        replacement="Hybrid X25519MLKEM768 key exchange"),
+    _A("X448", "key-agree", "key-establishment", "broken", classical_bits=224,
+       replacement="Hybrid key exchange with ML-KEM-1024"),
     _A("DH", "key-agree", "key-establishment", "broken", classical_bits=112,
        replacement="Hybrid X25519MLKEM768 key exchange"),
     # Symmetric / hash: Grover only

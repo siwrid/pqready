@@ -1,3 +1,8 @@
+import shutil
+import subprocess
+
+import pytest
+
 from pqready.scanners import source
 
 
@@ -86,3 +91,70 @@ def test_bare_hash_calls_and_other_libraries(tmp_path):
         "key = ecdsa.SigningKey.from_pem(pem)\n"
         "sig = pyrsa.sign(msg, key, 'SHA-256')\n")
     assert [f.algorithm.name for f in source.scan(tmp_path)] == ["SHA-1", "MD5", "ECDSA", "RSA"]
+
+
+def test_ssh_algorithm_names(tmp_path):
+    (tmp_path / "a.js").write_text(
+        "const kex = ['curve25519-sha256', 'diffie-hellman-group14-sha1', 'sntrup761x25519-sha512@openssh.com'];\n"
+        "if (key.type === 'ssh-rsa') {}\n"
+        "const hostKeys = ['ecdsa-sha2-nistp256', 'ssh-ed25519'];\n")
+    got = _index(source.scan(tmp_path))
+    assert {(1, "X25519"), (1, "DH"), (1, "SHA-1"), (1, "sntrup761x25519-sha512"),
+            (2, "RSA-SIGN"), (3, "ECDSA"), (3, "Ed25519")} == {(l, a) for _, l, a in got}
+
+
+def test_pkcs1v15_and_bare_ecdsa(tmp_path):
+    (tmp_path / "a.py").write_text(
+        "sig = key.sign(msg, padding.PKCS1v15(), hashes.SHA256())\n"
+        "ct = pub.encrypt(data, padding.PKCS1v15())\n"
+        "der = key.sign(msg, ECDSA(self.hash_alg()))\n")
+    assert [f.algorithm.name for f in source.scan(tmp_path)] == ["RSA-SIGN", "RSA", "ECDSA"]
+
+
+@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
+@pytest.mark.parametrize("args,expected", [
+    (["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"], "RSA"),
+    (["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:1024"], "RSA-1024"),
+    (["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"], "ECDSA"),
+    (["genpkey", "-algorithm", "ED25519"], "Ed25519"),
+    (["genpkey", "-algorithm", "X25519"], "X25519"),
+])
+def test_generic_pem_keys(tmp_path, args, expected):
+    priv = tmp_path / "k.pem"
+    subprocess.run(["openssl", *args, "-out", str(priv)], check=True, capture_output=True)
+    subprocess.run(["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(tmp_path / "k.pub.pem")],
+                   check=True, capture_output=True)
+    got = {(loc, alg) for loc, _, alg in _index(source.scan(tmp_path))}
+    assert got == {("k.pem", expected), ("k.pub.pem", expected)}
+
+
+@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
+def test_certificate_and_openssh_key(tmp_path):
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "k.key"),
+                    "-out", str(tmp_path / "c.crt"), "-subj", "/CN=x", "-days", "1", "-sha1"], check=True, capture_output=True)
+    (tmp_path / "id.pem").write_text("-----BEGIN OPENSSH PRIVATE KEY-----\n"
+                                     + __import__("base64").b64encode(b"openssh-key-v1\0....ssh-ed25519....").decode()
+                                     + "\n-----END OPENSSH PRIVATE KEY-----\n")
+    got = {(loc, alg) for loc, _, alg in _index(source.scan(tmp_path))}
+    assert {("c.crt", "RSA-SIGN"), ("c.crt", "SHA-1"), ("k.key", "RSA"), ("id.pem", "Ed25519")} == got
+
+
+def test_python_docstrings_skipped(tmp_path):
+    (tmp_path / "a.py").write_text(
+        'def f():\n'
+        '    """Sign with a key.\n'
+        '\n'
+        '    :param algorithm: e.g. ``"ES256"`` or ``"ssh-rsa"``\n'
+        '    """\n'
+        '    """One-line docstring with "ssh-rsa"."""\n'
+        '    return jwt.encode(p, k, algorithm="ES256")\n')
+    assert _index(source.scan(tmp_path)) == {("a.py", 7, "ECDSA")}
+
+
+def test_code_after_multiline_string_is_scanned(tmp_path):
+    (tmp_path / "a.py").write_text(
+        'KEY = """\\\n'
+        'abc\n'
+        '"""\n'
+        'assert k.get_name() == "ssh-ed25519"\n')
+    assert _index(source.scan(tmp_path)) == {("a.py", 4, "Ed25519")}

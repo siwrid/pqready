@@ -11,13 +11,14 @@ from pathlib import Path
 
 from ..algorithms import get
 from ..models import Finding
+from . import pem
 
 LANGS = {
     ".py": "py",
     ".js": "js", ".mjs": "js", ".cjs": "js", ".ts": "js", ".tsx": "js", ".jsx": "js",
     ".java": "java", ".kt": "java",
     ".go": "go",
-    ".pem": "pem", ".key": "pem", ".crt": "pem", ".cer": "pem",
+    ".pem": "pem", ".key": "pem", ".crt": "pem", ".cer": "pem", ".pub": "pem",
 }
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "dist",
              "build", ".tox", ".mypy_cache", ".pytest_cache", "vendor", "target"}
@@ -43,6 +44,9 @@ RULES: list[Rule] = [
     _r("py", r"\w*rsa\.(newkeys|sign|verify|encrypt|decrypt)\(", "RSA", "RSA (python-rsa library)"),
     _r("py", r"PKCS1_OAEP|PKCS1_v1_5|padding\.OAEP", "RSA", "RSA encryption"),
     _r("py", r"padding\.PSS|pss\.new\(|pkcs1_15\.new\(", "RSA-SIGN", "RSA signature"),
+    _r("py", r"\.(sign|verify)\(.*padding\.PKCS1v15\(", "RSA-SIGN", "RSA PKCS#1 v1.5 signature"),
+    _r("py", r"\.(encrypt|decrypt)\(.*padding\.PKCS1v15\(", "RSA", "RSA PKCS#1 v1.5 encryption"),
+    _r("py", r"(?<![\w.])ECDSA\(", "ECDSA", "elliptic-curve signature"),
     _r("py", r"ec\.generate_private_key|ec\.ECDSA\(|ECC\.generate|DSS\.new", "ECDSA", "elliptic-curve signature"),
     _r("py", r"ecdsa\.(keys\.)?(SigningKey|VerifyingKey)\.(from_\w+|generate)\(", "ECDSA", "ECDSA (python-ecdsa library)"),
     _r("py", r"ec\.ECDH\(", "ECDH", "elliptic-curve key agreement"),
@@ -111,7 +115,23 @@ RULES: list[Rule] = [
     _r("go", r"rc4\.NewCipher", "RC4", "RC4 cipher"),
     _r("go", r"mlkem\.(GenerateKey|NewEncapsulationKey)|X25519MLKEM768", "ML-KEM-768", "post-quantum KEM"),
 
+    # --- SSH algorithm names (any language): servers and clients list these to pick algorithms ---
+    _r("py js java go", r"['\"](ssh-rsa|rsa-sha2-(256|512))(-cert-v01@openssh\.com)?['\"]", "RSA-SIGN", "SSH RSA host key / signature"),
+    _r("py js java go", r"['\"]ssh-dss['\"]", "DSA", "SSH DSA host key"),
+    _r("py js java go", r"['\"]ecdsa-sha2-nistp\d+(-cert-v01@openssh\.com)?['\"]", "ECDSA", "SSH ECDSA host key / signature"),
+    _r("py js java go", r"['\"]ssh-ed25519(-cert-v01@openssh\.com)?['\"]", "Ed25519", "SSH Ed25519 host key / signature"),
+    _r("py js java go", r"['\"]ecdh-sha2-nistp\d+['\"]", "ECDH", "SSH ECDH key exchange"),
+    _r("py js java go", r"['\"]curve25519-sha256(@libssh\.org)?['\"]", "X25519", "SSH X25519 key exchange"),
+    _r("py js java go", r"['\"]diffie-hellman-group[\w-]*['\"]", "DH", "SSH Diffie-Hellman key exchange"),
+    _r("py js java go", r"['\"]diffie-hellman-group(1|14|-exchange)-sha1['\"]", "SHA-1", "SSH key exchange hash (SHA-1)"),
+    _r("py js java go", r"['\"]sntrup761x25519-sha512(@openssh\.com)?['\"]", "sntrup761x25519-sha512", "SSH post-quantum key exchange"),
+    _r("js java go", r"['\"]mlkem768x25519-sha256['\"]", "ML-KEM-768", "SSH post-quantum key exchange"),
+
     # --- Key material on disk ---
+    _r("pem", r"^(ssh-rsa) AAAA", "RSA-SIGN", "SSH public key file"),
+    _r("pem", r"^(ecdsa-sha2-nistp\d+) AAAA", "ECDSA", "SSH public key file"),
+    _r("pem", r"^(ssh-ed25519) AAAA", "Ed25519", "SSH public key file"),
+    _r("pem", r"^(ssh-dss) AAAA", "DSA", "SSH public key file"),
     _r("pem", r"-----BEGIN RSA (PRIVATE|PUBLIC) KEY-----", "RSA", "RSA key file"),
     _r("pem", r"-----BEGIN EC PRIVATE KEY-----", "ECDSA", "EC key file"),
     _r("pem", r"-----BEGIN DSA PRIVATE KEY-----", "DSA", "DSA key file"),
@@ -146,7 +166,19 @@ def scan_file(path: Path, display: str) -> list[Finding]:
     rules = [r for r in RULES if lang in r.langs.split()]
     findings: list[Finding] = []
     closer = ""                     # inside a multi-line import: skip until this character
+    in_doc = ""                     # inside a Python docstring: the quote that ends it
     for lineno, line in enumerate(text.splitlines(), 1):
+        if lang == "py":
+            stripped = line.strip()
+            if in_doc:
+                if in_doc in line:
+                    in_doc = ""
+                continue
+            quote = next((q for q in ('"""', "'''") if q in line), "")
+            if quote and line.count(quote) % 2 == 1:
+                in_doc = quote       # a triple-quoted string continues on the next lines
+            if stripped.startswith(('"""', "'''")):
+                continue             # a docstring line is documentation, not code
         if closer:
             if closer in line:
                 closer = ""
@@ -170,6 +202,8 @@ def scan_file(path: Path, display: str) -> list[Finding]:
             seen.add(name)
             findings.append(Finding(get(name), "source", display, lineno,
                                     evidence=line.strip()[:200], context=rule.context))
+    if lang == "pem":
+        findings.extend(pem.scan_text(text, display))
     return findings
 
 
