@@ -86,13 +86,14 @@ Output looks like this:
 
 ```text
 SEV       SCORE  ALGORITHM        WHERE                          CONTEXT
+critical   10.0  SHA-1            github.com:22                  host key signature hash
 critical    9.5  RSA              payments/tokenize.py:12        RSA encryption
 critical    9.0  RSA-1024         legacy/export.js:4             RSA key generation
 critical    9.0  3DES             legacy/export.js:7             Triple-DES cipher
 medium      5.5  ECDH             internal/kex.go:11             elliptic-curve key agreement
 low         2.5  RSA-SIGN         auth/tokens.py:9               JWT RSA signature
 ...
-24 crypto usages | 17% quantum-safe | 8 critical, 0 high, 3 medium, 9 low, 4 safe
+25 crypto usages | 16% quantum-safe | 9 critical, 0 high, 3 medium, 9 low, 4 safe
 ```
 
 There's a sample HTML report in [docs/sample-report.html](docs/sample-report.html).
@@ -163,7 +164,11 @@ added:
 - skipping Python docstrings
 
 Since I tuned the rules on 5 of the projects, their score says nothing on its own. So 2 projects
-(pyjwt and ssh2) were held out: I measured them but never changed a rule because of them.
+(pyjwt and ssh2) were held out to measure on. To be fair about it: they're not completely clean
+any more. The misses I fixed in the second round (SSH names, PKCS1v15, bare `ECDSA`) were found
+in them. Adding a rule to catch something can only add false alarms, never hide them, so that
+doesn't flatter the score. But skipping docstrings (added because of paramiko) also removed 4
+false alarms in pyjwt. A fresh project would make a cleaner test.
 
 | Project | Set | Findings | Wrong | Correct |
 |---|---|---:|---:|---:|
@@ -190,8 +195,8 @@ hides most of jjwt's actual crypto code.
 
 **Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the same 7
 projects. It found 10 issues in total: 6 SHA-1/MD5 uses (pqready finds all of them, but only
-since the first round of fixes), 2 JWT "none" algorithm cases and 2 ciphers without an IV. pqready doesn't
-look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
+since the first round of fixes), 2 JWT "none" algorithm cases and 2 ciphers without an IV.
+pqready doesn't look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
 rules aren't about quantum risk. That's the gap pqready is for.
 
 **CBOMkit** needs Docker, so it's not in this table yet.

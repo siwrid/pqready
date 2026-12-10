@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:4c8a3459-6856-4824-84d4-0f1659fdcdb4",
+  "serialNumber": "urn:uuid:8ec16332-9da7-4a49-bc0b-c860bbea2bba",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-09T15:16:07+00:00",
+    "timestamp": "2026-12-10T21:21:56+00:00",
     "tools": {
       "components": [
         {
@@ -605,7 +605,7 @@
         "occurrences": [
           {
             "location": "github.com:22",
-            "additionalContext": "[ssh] host key: rsa-sha2-512, rsa-sha2-256"
+            "additionalContext": "[ssh] host key: rsa-sha2-512, rsa-sha2-256, ssh-rsa"
           },
           {
             "location": "auth/tokens.py",
@@ -670,6 +670,10 @@
       "evidence": {
         "occurrences": [
           {
+            "location": "github.com:22",
+            "additionalContext": "[ssh] host key signature hash: ssh-rsa"
+          },
+          {
             "location": "payments/tokenize.py",
             "line": 17,
             "additionalContext": "[source] SHA-1 hash: return hashlib.sha1(pan.encode()).hexdigest()"
@@ -687,7 +691,7 @@
         },
         {
           "name": "pqready:maxPriority",
-          "value": "9.0"
+          "value": "10.0"
         },
         {
           "name": "pqready:maxSeverity",
@@ -774,7 +778,7 @@
         "occurrences": [
           {
             "location": "github.com:22",
-            "additionalContext": "[ssh] key exchange (post-quantum hybrid supported): SSH-2.0-5704f3cd; offers mlkem768x25519-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com"
+            "additionalContext": "[ssh] key exchange (post-quantum hybrid supported): SSH-2.0-f2518a05; offers mlkem768x25519-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com"
           }
         ]
       },
@@ -855,6 +859,7 @@
             "crypto/algorithm/ECDSA",
             "crypto/algorithm/Ed25519",
             "crypto/algorithm/RSA-SIGN",
+            "crypto/algorithm/SHA-1",
             "crypto/algorithm/mlkem768x25519-sha256"
           ]
         }
@@ -900,6 +905,7 @@
         "crypto/algorithm/ECDSA",
         "crypto/algorithm/Ed25519",
         "crypto/algorithm/RSA-SIGN",
+        "crypto/algorithm/SHA-1",
         "crypto/algorithm/mlkem768x25519-sha256"
       ]
     }
