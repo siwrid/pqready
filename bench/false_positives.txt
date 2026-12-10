@@ -1,6 +1,31 @@
 # Findings I checked by hand and judged wrong: project  file:line  algorithm  why
 # Everything pqready reports that is not listed here was checked and judged correct.
-pyjwt  jwt/api_jws.py:108  RSA-SIGN  docstring example
-pyjwt  jwt/api_jwt.py:111  ECDSA     docstring
-pyjwt  jwt/api_jwt.py:204  ECDSA     docstring
-pyjwt  jwt/api_jwt.py:331  ECDSA     docstring
+
+# python-jose: a list of SSH key prefixes, only used to refuse SSH keys as HMAC secrets
+python-jose  jose/utils.py:148  Ed25519   denylist of SSH key formats
+python-jose  jose/utils.py:149  RSA-SIGN  denylist of SSH key formats
+python-jose  jose/utils.py:150  DSA       denylist of SSH key formats
+python-jose  jose/utils.py:151  ECDSA     denylist of SSH key formats
+python-jose  jose/utils.py:152  ECDSA     denylist of SSH key formats
+python-jose  jose/utils.py:153  ECDSA     denylist of SSH key formats
+python-jose  tests/algorithms/test_HMAC.py:28  RSA-SIGN  test that "ssh-rsa" is refused as an HMAC key
+
+# pyjwt (held-out): the same denylist and its test
+pyjwt  jwt/utils.py:136  Ed25519   denylist of SSH key formats
+pyjwt  jwt/utils.py:137  RSA-SIGN  denylist of SSH key formats
+pyjwt  jwt/utils.py:138  DSA       denylist of SSH key formats
+pyjwt  jwt/utils.py:139  ECDSA     denylist of SSH key formats
+pyjwt  jwt/utils.py:140  ECDSA     denylist of SSH key formats
+pyjwt  jwt/utils.py:141  ECDSA     denylist of SSH key formats
+pyjwt  tests/test_utils.py:52  Ed25519   test of the denylist
+pyjwt  tests/test_utils.py:53  RSA-SIGN  test of the denylist
+pyjwt  tests/test_utils.py:54  DSA       test of the denylist
+pyjwt  tests/test_utils.py:55  ECDSA     test of the denylist
+pyjwt  tests/test_utils.py:56  ECDSA     test of the denylist
+pyjwt  tests/test_utils.py:57  ECDSA     test of the denylist
+
+# ssh2 (held-out): algorithm names inside /* ... */ block comments
+ssh2  lib/keygen.js:112  RSA-SIGN  block comment
+ssh2  lib/keygen.js:149  RSA-SIGN  block comment
+ssh2  lib/keygen.js:318  Ed25519   block comment
+ssh2  lib/keygen.js:343  Ed25519   block comment

@@ -151,33 +151,46 @@ counted as usage, and `load_pem_private_key` was labelled RSA even though it loa
 It also missed `sha1()` and `md5()` when imported directly, and the python-ecdsa and python-rsa
 libraries. I fixed all of that and added tests for it.
 
-Since I tuned the rules on those 5 projects, their new score says nothing on its own. So I also
-ran it on 2 projects I hadn't looked at:
+**Second round: the misses.** Searching by hand, I found what the first version missed, so I
+added:
+
+- SSH algorithm names like `'ssh-rsa'`, `'ecdsa-sha2-nistp256'` and `'curve25519-sha256'`
+- `padding.PKCS1v15()`, and `ECDSA(...)` when imported directly
+- key files in the generic formats (`BEGIN PRIVATE KEY`, `BEGIN PUBLIC KEY`, `BEGIN CERTIFICATE`,
+  OpenSSH keys and `.pub` files). These don't say which algorithm they hold, so pqready decodes
+  them and reads it from inside, including the RSA key size and whether a certificate is signed
+  with SHA-1
+- skipping Python docstrings
+
+Since I tuned the rules on 5 of the projects, their score says nothing on its own. So 2 projects
+(pyjwt and ssh2) were held out: I measured them but never changed a rule because of them.
 
 | Project | Set | Findings | Wrong | Correct |
 |---|---|---:|---:|---:|
-| paramiko (Python, SSH) | tuning | 37 | 0 | 100% |
-| python-jose (Python, JWT) | tuning | 43 | 0 | 100% |
-| node-jsonwebtoken (JS) | tuning | 61 | 0 | 100% |
-| jjwt (Java) | tuning | 18 | 0 | 100% |
-| golang-jwt (Go) | tuning | 33 | 0 | 100% |
-| **pyjwt (Python)** | **held-out** | **94** | **4** | **96%** |
-| **ssh2 (JS, SSH)** | **held-out** | **11** | **0** | **100%** |
+| paramiko (Python, SSH) | tuning | 210 | 0 | 100% |
+| python-jose (Python, JWT) | tuning | 52 | 7 | 87% |
+| node-jsonwebtoken (JS) | tuning | 73 | 0 | 100% |
+| jjwt (Java) | tuning | 55 | 0 | 100% |
+| golang-jwt (Go) | tuning | 40 | 0 | 100% |
+| **pyjwt (Python)** | **held-out** | **115** | **12** | **90%** |
+| **ssh2 (JS, SSH)** | **held-out** | **164** | **4** | **98%** |
 
-The held-out numbers are the honest ones: 96% of findings were correct. The 4 wrong ones are
-algorithm names inside docstrings.
+The held-out numbers are the honest ones: **94% of findings were correct (263 of 279)**. The
+wrong ones are of two kinds:
 
-**What it misses.** This only measures how many findings are right, not how many it finds.
-Searching by hand, I found these misses:
+- python-jose and pyjwt both keep a list of SSH key prefixes (`b"ssh-rsa"`, ...) only to *refuse*
+  SSH keys as HMAC secrets. pqready can't tell a denylist from real use. I left this unfixed:
+  any rule to hide it would be fitted to these exact files.
+- ssh2 has algorithm names inside `/* ... */` comments. pqready only skips a block comment when
+  each line starts with `*`. That's a real bug and the next thing I'll fix.
 
-- SSH algorithm names like `'ssh-rsa'` and `'ecdsa-sha2-nistp256'` (ssh2)
-- `padding.PKCS1v15()`, and `ECDSA(...)` when imported directly (pyjwt)
-- key files in the generic `BEGIN PRIVATE KEY` format, which don't say which algorithm they hold
-- anything where the algorithm name sits in a variable, which hides most of jjwt's actual crypto code
+**What it still misses.** These numbers measure how many findings are right, not how many it
+finds. The biggest gap: when the algorithm name sits in a variable, a regex can't see it. That
+hides most of jjwt's actual crypto code.
 
 **Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the same 7
 projects. It found 10 issues in total: 6 SHA-1/MD5 uses (pqready finds all of them, but only
-since the fix above), 2 JWT "none" algorithm cases and 2 ciphers without an IV. pqready doesn't
+since the first round of fixes), 2 JWT "none" algorithm cases and 2 ciphers without an IV. pqready doesn't
 look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
 rules aren't about quantum risk. That's the gap pqready is for.
 
@@ -200,7 +213,7 @@ I also wrote a short [threat model](docs/threat-model.md) for the scanner itself
 ## Ideas for later
 
 - Add CBOMkit to the benchmark
-- Catch the misses listed above (SSH algorithm names first)
+- Skip `/* ... */` block comments properly
 - Check the full certificate chain
 - Connect it with SBOMs for the EU Cyber Resilience Act
 - Smarter Python scanning using the AST instead of regex
