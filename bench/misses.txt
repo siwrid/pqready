@@ -1,0 +1,23 @@
+# Crypto in the "fresh" projects that pqready did NOT report, found by searching by hand.
+# Production code only. project  file:line  algorithm  why it was missed
+
+# The worst gap: no key agreement found at all in either project.
+joserfc  src/joserfc/_rfc7518/ec_key.py:147   ECDH     exchange(ECDH(), ...) with ECDH imported directly; rule only knows ec.ECDH(
+joserfc  src/joserfc/_rfc8037/okp_key.py:141  X25519   private_key.exchange() on a key whose type is only known at runtime
+joserfc  src/joserfc/_rfc8037/okp_key.py:143  X448     same
+go-jose  cipher/ecdh_es.go:49                 ECDH     Curve.ScalarMult (old crypto/elliptic API); rule only knows crypto/ecdh
+
+# Verify calls (the sign side of the same code was found)
+go-jose  asymmetric.go:332   RSA-SIGN  rsa.VerifyPKCS1v15
+go-jose  asymmetric.go:334   RSA-SIGN  rsa.VerifyPSS
+go-jose  asymmetric.go:502   Ed25519   ed25519.Verify
+go-jose  asymmetric.go:607   ECDSA     ecdsa.Verify
+
+# Algorithm names that have no rule yet: JWE key algorithms and EdDSA
+go-jose  shared.go:89-99     RSA, ECDH  "RSA1_5", "RSA-OAEP", "RSA-OAEP-256", "ECDH-ES" and its key-wrap variants
+go-jose  shared.go:110       Ed25519    "EdDSA"
+joserfc  src/joserfc/_rfc9864/jws_eddsa.py:38-39  Ed25519, Ed448  EdDSAAlgorithm("Ed25519") / ("Ed448")
+
+# Calls on objects whose type a regex can't know
+joserfc  src/joserfc/_rfc8037/okp_key.py:76   Ed25519/X25519  crv_key.generate()
+go-jose  asymmetric.go:487                    Ed25519         ctx.privateKey.Sign(...)

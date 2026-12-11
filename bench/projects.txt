@@ -1,5 +1,6 @@
 # name  set  repo  commit
 # "tuning" projects were used to find and fix false alarms; "held-out" ones were only measured.
+# "fresh" projects were added after the second round of fixes and scanned once, with no rule changes.
 paramiko           tuning    https://github.com/paramiko/paramiko         e93073265bd7d3347ccf9f04fc1d37708edf5ea2
 python-jose        tuning    https://github.com/mpdavis/python-jose       018b310ddb8b50dcfd09a0c152117835a21dd656
 node-jsonwebtoken  tuning    https://github.com/auth0/node-jsonwebtoken   b924272f29192e12926b5414546f7c5bfcc9579d
@@ -7,3 +8,5 @@ jjwt               tuning    https://github.com/jwtk/jjwt                 fb7149
 golang-jwt         tuning    https://github.com/golang-jwt/jwt            fbcecfe98dc2c57aade2cf21eea0ff1e757ae201
 pyjwt              held-out  https://github.com/jpadilla/pyjwt            0d231bfe088fc9af9a102ad04533daa50cbb2ac5
 ssh2               held-out  https://github.com/mscdex/ssh2               320c624f2d998bf689d56dfa430d7f47e9b95540
+joserfc            fresh     https://github.com/authlib/joserfc           e65b3796d33f2a7ab84c28133b1da2748894b35e
+go-jose            fresh     https://github.com/go-jose/go-jose           14a45b3a2e4ba87a8b434315290806710d0ebd49

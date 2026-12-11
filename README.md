@@ -141,7 +141,7 @@ servers.
 
 ## Tested on real projects
 
-I ran pqready on 7 open-source projects that use a lot of crypto and checked every finding
+I ran pqready on 9 open-source projects that use a lot of crypto and checked every finding
 by hand. A finding counts as correct if that line really uses, configures or names the
 algorithm (a call, an algorithm setting like `"RS256"`, or a key file). Comments, imports and
 type hints count as wrong.
@@ -179,6 +179,8 @@ false alarms in pyjwt. A fresh project would make a cleaner test.
 | golang-jwt (Go) | tuning | 40 | 0 | 100% |
 | **pyjwt (Python)** | **held-out** | **115** | **12** | **90%** |
 | **ssh2 (JS, SSH)** | **held-out** | **164** | **4** | **98%** |
+| **joserfc (Python, JOSE)** | **fresh** | **77** | **0** | **100%** |
+| **go-jose (Go, JOSE)** | **fresh** | **82** | **0** | **100%** |
 
 The held-out numbers are the honest ones: **94% of findings were correct (263 of 279)**. The
 wrong ones are of two kinds:
@@ -189,11 +191,25 @@ wrong ones are of two kinds:
 - ssh2 has algorithm names inside `/* ... */` comments. pqready only skips a block comment when
   each line starts with `*`. That's a real bug and the next thing I'll fix.
 
-**What it still misses.** These numbers measure how many findings are right, not how many it
-finds. The biggest gap: when the algorithm name sits in a variable, a regex can't see it. That
-hides most of jjwt's actual crypto code.
+**Two fresh projects.** Because the held-out set wasn't fully clean, I added joserfc and go-jose
+afterwards. I scanned each once and changed nothing. All 159 findings were correct.
 
-**Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the same 7
+**What it misses.** These numbers measure how many findings are right, not how many it finds.
+When I searched the two fresh projects by hand for crypto pqready missed, the result was worse
+than the precision suggests: **it found no key agreement (ECDH or X25519) at all in either
+project.** That's the most important thing to find, because key agreement is what "harvest now,
+decrypt later" attacks. The reasons:
+
+- key agreement written as `exchange(ECDH(), ...)` or with Go's older `Curve.ScalarMult`
+- verify calls in Go (`rsa.VerifyPSS`, `ecdsa.Verify`, `ed25519.Verify`). The signing side of the
+  same code was found
+- JWE algorithm names (`"RSA-OAEP"`, `"ECDH-ES"`) and `"EdDSA"`, which have no rule yet
+- calls on a key whose type is only known at runtime, which a regex can't see. That also hides
+  most of jjwt's actual crypto code
+
+The full list is in [bench/misses.txt](bench/misses.txt). Fixing these is next.
+
+**Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the first 7
 projects. It found 10 issues in total: 6 SHA-1/MD5 uses (pqready finds all of them, but only
 since the first round of fixes), 2 JWT "none" algorithm cases and 2 ciphers without an IV.
 pqready doesn't look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
@@ -201,7 +217,7 @@ rules aren't about quantum risk. That's the gap pqready is for.
 
 **CBOMkit** needs Docker, so it's not in this table yet.
 
-To rerun it all: `python bench/run.py` (clones each project at the exact commit I used).
+To rerun the numbers: `python bench/run.py` (clones each project at the exact commit I used).
 
 ## Running the tests
 
@@ -218,6 +234,7 @@ I also wrote a short [threat model](docs/threat-model.md) for the scanner itself
 ## Ideas for later
 
 - Add CBOMkit to the benchmark
+- Find key agreement and the other misses in bench/misses.txt
 - Skip `/* ... */` block comments properly
 - Check the full certificate chain
 - Connect it with SBOMs for the EU Cyber Resilience Act

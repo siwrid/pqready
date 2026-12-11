@@ -45,7 +45,7 @@ def main():
         totals[kind, "bad"] += bad
         prec = 100 * (len(found) - bad) / len(found) if found else 100
         print(f"{name:<18} {kind:<9} {len(found):>8} {bad:>6} {prec:>8.0f}%  {', '.join(f'{a} {c}' for a, c in algs)}")
-    for kind in ("tuning", "held-out"):
+    for kind in dict.fromkeys(k for k, _ in totals):
         n, bad = totals[kind, "n"], totals[kind, "bad"]
         print(f"{kind}: {n} findings, {bad} wrong, precision {100 * (n - bad) / n:.0f}%")
 
