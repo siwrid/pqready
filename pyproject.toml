@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pqready"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find quantum-vulnerable cryptography in code, dependencies and live TLS/SSH endpoints; output a CycloneDX CBOM and a migration priority list."
 readme = "README.md"
 requires-python = ">=3.11"

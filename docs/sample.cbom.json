@@ -2,16 +2,16 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:996579a2-0530-40d1-b471-098b1ce779b2",
+  "serialNumber": "urn:uuid:fdf192ac-6622-4911-8dbd-b534a8a6faf4",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-12T19:20:00+00:00",
+    "timestamp": "2026-12-12T19:22:51+00:00",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "pqready",
-          "version": "0.1.0"
+          "version": "0.2.0"
         }
       ]
     },
