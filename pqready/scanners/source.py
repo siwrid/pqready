@@ -49,8 +49,10 @@ RULES: list[Rule] = [
     _r("py", r"(?<![\w.])ECDSA\(", "ECDSA", "elliptic-curve signature"),
     _r("py", r"ec\.generate_private_key|ec\.ECDSA\(|ECC\.generate|DSS\.new", "ECDSA", "elliptic-curve signature"),
     _r("py", r"ecdsa\.(keys\.)?(SigningKey|VerifyingKey)\.(from_\w+|generate)\(", "ECDSA", "ECDSA (python-ecdsa library)"),
-    _r("py", r"ec\.ECDH\(", "ECDH", "elliptic-curve key agreement"),
+    _r("py", r"(?<![\w])(ec\.)?ECDH\(", "ECDH", "elliptic-curve key agreement"),
     _r("py", r"X25519PrivateKey\.(generate|from_private_bytes)\(", "X25519", "X25519 key agreement"),
+    _r("py", r"X448PrivateKey\.(generate|from_private_bytes)\(", "X448", "X448 key agreement"),
+    _r("py", r"Ed448PrivateKey\.(generate|from_private_bytes)\(", "Ed448", "Ed448 signature"),
     _r("py", r"Ed25519PrivateKey\.(generate|from_private_bytes)\(|nacl\.signing\.SigningKey\(", "Ed25519", "Ed25519 signature"),
     _r("py", r"dsa\.generate_private_key|DSA\.generate\(", "DSA", "DSA signature"),
     _r("py", r"dh\.generate_parameters", "DH", "finite-field Diffie-Hellman"),
@@ -62,6 +64,9 @@ RULES: list[Rule] = [
     _r("py", r"AES\.MODE_ECB|modes\.ECB", "ECB", "ECB mode"),
     _r("py js go java", r"['\"](RS|PS)(256|384|512)['\"]", "RSA-SIGN", "JWT RSA signature"),
     _r("py js go java", r"['\"]ES(256|384|512)['\"]", "ECDSA", "JWT ECDSA signature"),
+    _r("py js go java", r"['\"]EdDSA['\"]", "Ed25519", "JWT EdDSA signature (Ed25519 or Ed448)"),
+    _r("py js go java", r"['\"]RSA(1_5|-OAEP(-256|-384|-512)?)['\"]", "RSA", "JWE RSA key encryption"),
+    _r("py js go java", r"['\"]ECDH-(ES|1PU)(\+A(128|192|256)KW)?['\"]", "ECDH", "JWE ECDH key agreement"),
     _r("py", r"oqs\.KeyEncapsulation\(|MLKEM\d+(Private|Public)Key\.\w+\(|\.(encapsulate|decapsulate)\(|['\"](mlkem768x25519-sha256|X25519MLKEM768)['\"]", "ML-KEM-768", "post-quantum KEM"),
     _r("py", r"oqs\.Signature\(|MLDSA\d+(Private|Public)Key\.\w+\(", "ML-DSA-65", "post-quantum signature"),
 
@@ -69,11 +74,13 @@ RULES: list[Rule] = [
     _r("js", r"generateKeyPair(Sync)?\(\s*['\"]rsa", "RSA", "RSA key generation"),
     _r("js", r"generateKeyPair(Sync)?\(\s*['\"]ec['\"]|name:\s*['\"]ECDSA", "ECDSA", "elliptic-curve signature"),
     _r("js", r"generateKeyPair(Sync)?\(\s*['\"]ed25519|name:\s*['\"]Ed25519", "Ed25519", "Ed25519 signature"),
-    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]x25519|name:\s*['\"]X25519", "X25519", "X25519 key agreement"),
-    _r("js", r"createECDH\(|name:\s*['\"]ECDH", "ECDH", "elliptic-curve key agreement"),
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]x25519|['\"]X25519['\"]", "X25519", "X25519 key agreement"),
+    _r("js", r"generateKeyPair(Sync)?\(\s*['\"]x448|['\"]X448['\"]", "X448", "X448 key agreement"),
+    _r("js", r"createECDH\(|['\"]ECDH['\"]", "ECDH", "elliptic-curve key agreement"),
     _r("js", r"createDiffieHellman\(|getDiffieHellman\(", "DH", "finite-field Diffie-Hellman"),
     _r("js", r"new\s+NodeRSA|publicEncrypt\(|privateDecrypt\(|name:\s*['\"]RSA-OAEP", "RSA", "RSA encryption"),
-    _r("js", r"name:\s*['\"](RSASSA-PKCS1-v1_5|RSA-PSS)", "RSA-SIGN", "RSA signature"),
+    _r("js", r"['\"](RSASSA-PKCS1-v1_5|RSA-PSS)['\"]", "RSA-SIGN", "RSA signature"),
+    *[_r("js go", rf"['\"]ML-DSA-{n}['\"]", f"ML-DSA-{n}", "post-quantum signature") for n in (44, 65, 87)],
     _r("js", r"createHash\(\s*['\"]md5|CryptoJS\.MD5", "MD5", "MD5 hash"),
     _r("js", r"createHash\(\s*['\"]sha1|CryptoJS\.SHA1|['\"]SHA-1['\"]", "SHA-1", "SHA-1 hash"),
     _r("js", r"createCipheriv\(\s*['\"]des-ede3|CryptoJS\.TripleDES", "3DES", "Triple-DES cipher"),
@@ -104,10 +111,12 @@ RULES: list[Rule] = [
 
     # --- Go (standard library) ---
     _r("go", r"rsa\.(GenerateKey|EncryptOAEP|EncryptPKCS1v15|DecryptOAEP)", "RSA", "RSA key generation/encryption"),
-    _r("go", r"rsa\.(SignPKCS1v15|SignPSS)", "RSA-SIGN", "RSA signature"),
-    _r("go", r"ecdsa\.(GenerateKey|Sign|SignASN1)", "ECDSA", "elliptic-curve signature"),
-    _r("go", r"ed25519\.(GenerateKey|Sign)", "Ed25519", "Ed25519 signature"),
-    _r("go", r"ecdh\.(X25519|P256|P384|P521)\(\)", "ECDH", "elliptic-curve key agreement"),
+    _r("go", r"rsa\.(SignPKCS1v15|SignPSS|VerifyPKCS1v15|VerifyPSS)\(", "RSA-SIGN", "RSA signature"),
+    _r("go", r"ecdsa\.(GenerateKey|Sign|SignASN1|Verify|VerifyASN1)\(", "ECDSA", "elliptic-curve signature"),
+    _r("go", r"ed25519\.(GenerateKey|Sign|Verify|VerifyWithOptions)\(", "Ed25519", "Ed25519 signature"),
+    _r("go", r"ecdh\.(P256|P384|P521)\(\)|\.ECDH\(", "ECDH", "elliptic-curve key agreement"),
+    _r("go", r"ecdh\.X25519\(\)|curve25519\.(X25519|ScalarMult|ScalarBaseMult)\(", "X25519", "X25519 key agreement"),
+    _r("go", r"(?<!curve25519)\.ScalarMult\(", "ECDH", "elliptic-curve point multiplication (crypto/elliptic, usually ECDH)"),
     _r("go", r"\bmd5\.(New|Sum)", "MD5", "MD5 hash"),
     _r("go", r"\bsha1\.(New|Sum)", "SHA-1", "SHA-1 hash"),
     _r("go", r"des\.NewTripleDESCipher", "3DES", "Triple-DES cipher"),
@@ -140,7 +149,11 @@ RULES: list[Rule] = [
 COMMENT = re.compile(r"^\s*(#|//|\*|/\*)")
 # Import statements name an API but do not use it; the call site is the finding.
 IMPORT = re.compile(r"^\s*(from\s+\S+\s+import\s|import\s+[\w.{*]|import\s*\(|package\s)")
-SMALL_RSA = re.compile(r"\b(512|768|1024)\b")
+# a small RSA key size, only where a key size is set (not "RSA-OAEP-512", which means SHA-512)
+SMALL_RSA = re.compile(r"(modulusLength|key_?[sS]ize|bits|GenerateKey\([^,]*,|RSA\.generate\(|newkeys\(|initialize\()"
+                       r"\s*[:=]?\s*(512|768|1024)\b")
+# TypeScript type declarations list algorithms but don't use them: "| 'ES256'" or "type X = ..."
+TS_TYPE = re.compile(r"^\s*(\|\s*['\"]|(export\s+)?type\s+\w+\s*=)|['\"]\s*\|\s*['\"]")
 
 
 def iter_files(root: Path):
@@ -187,6 +200,8 @@ def scan_file(path: Path, display: str) -> list[Finding]:
             for opener, close in (("(", ")"), ("{", "}")):
                 if line.count(opener) > line.count(close):
                     closer = close
+            continue
+        if lang == "js" and TS_TYPE.search(line):
             continue
         if lang != "pem" and COMMENT.match(line):
             continue

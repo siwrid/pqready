@@ -23,7 +23,7 @@ def test_demo_findings(demo):
         ("legacy/export.js", 12, "MD5"),
         ("api/RequestSigner.java", 7, "ECDSA"),
         ("api/RequestSigner.java", 14, "ECB"),
-        ("internal/kex.go", 11, "ECDH"),
+        ("internal/kex.go", 11, "X25519"),
         ("internal/kex.go", 15, "ML-KEM-768"),
     }
     assert expected <= got
@@ -182,3 +182,58 @@ def test_corrupted_key_files_never_crash(tmp_path):
                 b = b[:rng.randrange(len(b) + 1)]
         text = f"-----BEGIN {kind}-----\n{base64.b64encode(bytes(b)).decode()}\n-----END {kind}-----\n"
         pem.scan_text(text, "x.pem")      # must not raise
+
+
+def test_key_agreement_and_verify(tmp_path):
+    (tmp_path / "a.py").write_text(
+        "shared = priv.exchange(ECDH(), peer)\n"
+        "k = X448PrivateKey.generate()\n"
+        "s = Ed448PrivateKey.generate()\n")
+    (tmp_path / "b.go").write_text(
+        "err := rsa.VerifyPSS(pub, h, d, sig, nil)\n"
+        "ok := ecdsa.Verify(pub, d, r, s)\n"
+        "ok = ed25519.Verify(pub, msg, sig)\n"
+        "z, _ := priv.Curve.ScalarMult(pub.X, pub.Y, priv.D.Bytes())\n"
+        "out, _ := curve25519.X25519(scalar, point)\n"
+        "secret, _ := priv.ECDH(peer)\n")
+    got = {(loc, line, alg) for loc, line, alg in _index(source.scan(tmp_path))}
+    assert got == {("a.py", 1, "ECDH"), ("a.py", 2, "X448"), ("a.py", 3, "Ed448"),
+                   ("b.go", 1, "RSA-SIGN"), ("b.go", 2, "ECDSA"), ("b.go", 3, "Ed25519"),
+                   ("b.go", 4, "ECDH"), ("b.go", 5, "X25519"), ("b.go", 6, "ECDH")}
+
+
+def test_jwe_and_eddsa_names(tmp_path):
+    (tmp_path / "a.go").write_text(
+        'RSA_OAEP = KeyAlgorithm("RSA-OAEP")\n'
+        'ECDH_ES_A128KW = KeyAlgorithm("ECDH-ES+A128KW")\n'
+        'EdDSA = SignatureAlgorithm("EdDSA")\n'
+        'A128GCM = ContentEncryption("A128GCM")\n')
+    assert [f.algorithm.name for f in source.scan(tmp_path)] == ["RSA", "ECDH", "Ed25519"]
+
+
+def test_oaep_512_is_not_a_small_key(tmp_path):
+    (tmp_path / "a.ts").write_text(
+        "'RSA-OAEP-512': rsaes(512),\n"
+        "const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 1024 })\n")
+    assert [f.algorithm.name for f in source.scan(tmp_path)] == ["RSA", "RSA-1024"]
+
+
+def test_typescript_type_lists_skipped(tmp_path):
+    (tmp_path / "a.ts").write_text(
+        "export type Alg =\n"
+        "  | 'ES256'\n"
+        "  | 'RSA-OAEP'\n"
+        "export type Seed = 'ML-DSA-44' | 'ML-DSA-65'\n"
+        "const name = saltLength ? 'RSA-PSS' : 'RSASSA-PKCS1-v1_5'\n"
+        "'ML-DSA-44': mldsa(44),\n"
+        "if (key.algorithm.name !== 'ECDH' && key.algorithm.name !== 'X25519') {}\n")
+    got = {(line, alg) for _, line, alg in _index(source.scan(tmp_path))}
+    assert got == {(5, "RSA-SIGN"), (6, "ML-DSA-44"), (7, "ECDH"), (7, "X25519")}
+
+
+def test_one_line_typescript_unions_skipped(tmp_path):
+    (tmp_path / "a.ts").write_text(
+        "crv: 'P-256' | 'P-384' | 'X25519' | (string & {})\n"
+        "name: 'RSA-OAEP' | 'ECDH' | 'AES-KW'\n"
+        "const alg = opts.alg || 'ES256'\n")
+    assert _index(source.scan(tmp_path)) == {("a.ts", 3, "ECDSA")}
