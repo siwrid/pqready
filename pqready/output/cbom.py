@@ -1,4 +1,9 @@
-"""CycloneDX 1.6 Cryptography Bill of Materials (CBOM)."""
+"""Write the findings as a CycloneDX 1.6 CBOM (Cryptography Bill of Materials).
+
+A CBOM is the standard JSON format for "which crypto do we use and where". Each algorithm
+becomes one component, with every place it was found listed under evidence. Each scanned
+server becomes a protocol component that points to the algorithms it uses.
+"""
 from __future__ import annotations
 
 import datetime as dt
@@ -63,24 +68,12 @@ def build(findings: list[Finding], target: str) -> dict:
             ],
         })
 
-    # Libraries from manifests, linked to the algorithm they provide
-    libs: dict[str, Finding] = {}
-    for f in findings:
-        if f.scanner == "dependency" and f.purl:
-            libs.setdefault(f.purl, f)
     dependencies = []
-    for purl, f in sorted(libs.items()):
-        name = f.evidence.partition(" ")[0]
-        version = purl.partition("@")[2]      # only set when the manifest pins an exact version
-        components.append({"type": "library", "bom-ref": purl, "name": name,
-                           **({"version": version} if version else {}),
-                           "purl": purl, "description": f.context})
-        dependencies.append({"ref": purl, "provides": [_alg_ref(f.algorithm.name)]})
 
     # Network endpoints as protocol assets
     endpoints: dict[str, list[Finding]] = defaultdict(list)
     for f in findings:
-        if f.is_network:
+        if f.scanner in ("tls", "ssh"):
             endpoints[f.location].append(f)
     for loc, group in sorted(endpoints.items()):
         proto = group[0].scanner

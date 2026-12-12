@@ -1,37 +1,38 @@
-"""Check a TLS server: cipher, certificate, and whether it supports post-quantum key exchange.
+"""Check if a TLS server supports post-quantum key exchange.
 
-For the PQ check we send a TLS 1.3 ClientHello that offers one group and no key share.
-If the server supports that group it has to reply with a HelloRetryRequest for it
-(RFC 8446, 4.1.4). If not, it closes the connection. One connection per group.
+The trick: in TLS 1.3 the client lists the key exchange groups it supports and usually sends
+a key for one of them. If we offer exactly one group and send NO key, a server that supports
+that group has to answer with a HelloRetryRequest asking for a key for it (RFC 8446, 4.1.4).
+A server that doesn't support it just closes the connection.
+
+So one small hand-built ClientHello per group tells us the answer, and we never have to
+implement ML-KEM ourselves.
 """
 from __future__ import annotations
 
 import os
 import socket
-import ssl
 import struct
 
 from ..algorithms import get
 from ..models import Finding
 
-# IANA TLS Supported Groups registry
+# Group ids from the IANA "TLS Supported Groups" registry
 PQ_GROUPS = {
-    0x11EC: "X25519MLKEM768",
+    0x11EC: "X25519MLKEM768",       # what Chrome, Firefox and Cloudflare use
     0x11EB: "SecP256r1MLKEM768",
     0x11ED: "SecP384r1MLKEM1024",
-    0x0201: "ML-KEM-768",
+    0x0201: "ML-KEM-768",           # pure ML-KEM, no classical part
     0x0202: "ML-KEM-1024",
 }
-X25519, SECP256R1 = 0x001D, 0x0017
+X25519 = 0x001D
 
-HRR_RANDOM = bytes.fromhex("CF21AD74E59A6111BE1D8C021E65B891C2A211167ABB8C5E079E09E2C8A8339C")
-SIG_ALGS = [0x0403, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0401, 0x0501, 0x0601,
-            0x0807, 0x0808, 0x0904, 0x0905, 0x0906]  # last three: ML-DSA-44/65/87
+# Signature algorithms we say we accept, so the server doesn't reject us for that reason
+SIG_ALGS = [0x0403, 0x0503, 0x0603, 0x0804, 0x0805, 0x0806, 0x0401, 0x0501, 0x0601, 0x0807, 0x0808]
 
-
-# --------------------------------------------------------------------------- probe
 
 def _ext(ext_type: int, data: bytes) -> bytes:
+    """A TLS extension: 2 bytes type, 2 bytes length, then the data."""
     return struct.pack("!HH", ext_type, len(data)) + data
 
 
@@ -45,50 +46,52 @@ def _is_ip(host: str) -> bool:
 
 def build_client_hello(host: str, group: int) -> bytes:
     exts = b""
-    if host and not _is_ip(host):
+    if host and not _is_ip(host):                                         # server_name (SNI)
         name = host.encode("idna")
         entry = struct.pack("!BH", 0, len(name)) + name
         exts += _ext(0x0000, struct.pack("!H", len(entry)) + entry)
-    exts += _ext(0x002B, b"\x02\x03\x04")                                  # supported_versions: TLS 1.3
-    exts += _ext(0x000A, struct.pack("!HH", 2, group))                     # supported_groups: one group
+    exts += _ext(0x002B, b"\x02\x03\x04")                                 # supported_versions: TLS 1.3 only
+    exts += _ext(0x000A, struct.pack("!HH", 2, group))                    # supported_groups: just one
     exts += _ext(0x000D, struct.pack("!H", 2 * len(SIG_ALGS)) + b"".join(struct.pack("!H", s) for s in SIG_ALGS))
-    exts += _ext(0x0033, b"\x00\x00")                                      # key_share: empty -> forces HRR
-    exts += _ext(0x002D, b"\x01\x01")                                      # psk_key_exchange_modes
-    body = (b"\x03\x03" + os.urandom(32) + b"\x20" + os.urandom(32)
-            + b"\x00\x06\x13\x01\x13\x02\x13\x03" + b"\x01\x00"
+    exts += _ext(0x0033, b"\x00\x00")                                     # key_share: empty, this forces the retry
+    exts += _ext(0x002D, b"\x01\x01")                                     # psk_key_exchange_modes (required in 1.3)
+    body = (b"\x03\x03" + os.urandom(32)                                  # legacy version, random
+            + b"\x20" + os.urandom(32)                                    # session id
+            + b"\x00\x06\x13\x01\x13\x02\x13\x03"                         # the three TLS 1.3 cipher suites
+            + b"\x01\x00"                                                 # no compression
             + struct.pack("!H", len(exts)) + exts)
-    hs = b"\x01" + len(body).to_bytes(3, "big") + body
-    return b"\x16\x03\x01" + struct.pack("!H", len(hs)) + hs
+    handshake = b"\x01" + len(body).to_bytes(3, "big") + body             # type 1 = ClientHello
+    return b"\x16\x03\x01" + struct.pack("!H", len(handshake)) + handshake  # record type 22 = handshake
 
 
 def parse_server_hello(record: bytes) -> int | None:
-    """Return the group a ServerHello/HelloRetryRequest selected, or None if the server refused."""
+    """Return the group the server picked, or None if it refused (alert, or not TLS 1.3)."""
     if len(record) < 5 or record[0] != 0x16:
-        return None                                    # alert or garbage: group not supported
-    d = record[5:]
-    if len(d) < 4 or d[0] != 0x02:
         return None
-    p = 4 + 2                                          # handshake header, legacy_version
-    p += 32                                            # random (HRR_RANDOM for a retry)
-    p += 1 + d[p]                                      # session id
-    p += 2 + 1                                         # cipher suite, compression
+    d = record[5:]
+    if len(d) < 4 or d[0] != 0x02:                    # type 2 = ServerHello (a retry is also a ServerHello)
+        return None
+    p = 4 + 2 + 32                                    # handshake header, version, random
+    p += 1 + d[p]                                     # session id
+    p += 2 + 1                                        # cipher suite, compression
     if p + 2 > len(d):
         return None
     end = p + 2 + struct.unpack_from("!H", d, p)[0]
     p += 2
-    group, version = None, None
-    while p + 4 <= min(end, len(d)):
+    group = version = None
+    while p + 4 <= min(end, len(d)):                  # walk the extensions
         etype, elen = struct.unpack_from("!HH", d, p)
         data = d[p + 4:p + 4 + elen]
-        if etype == 0x0033 and len(data) >= 2:
+        if etype == 0x0033 and len(data) >= 2:        # key_share: the group the server wants
             group = struct.unpack_from("!H", data)[0]
-        elif etype == 0x002B and len(data) >= 2:
+        elif etype == 0x002B and len(data) >= 2:      # supported_versions
             version = struct.unpack_from("!H", data)[0]
         p += 4 + elen
     return group if version == 0x0304 else None
 
 
 def _recv_record(sock: socket.socket) -> bytes:
+    """Read one TLS record: 5 byte header, then as many bytes as it says."""
     buf = b""
     while len(buf) < 5:
         chunk = sock.recv(5 - len(buf))
@@ -113,141 +116,16 @@ def probe_group(host: str, port: int, group: int, timeout: float = 5.0) -> bool:
         return False
 
 
-# --------------------------------------------------------------------------- certificate
-
-def _der(buf: bytes, i: int) -> tuple[int, int, int]:
-    """Return (tag, content_start, content_end) for the DER element at i."""
-    tag, ln = buf[i], buf[i + 1]
-    i += 2
-    if ln & 0x80:
-        n = ln & 0x7F
-        ln = int.from_bytes(buf[i:i + n], "big")
-        i += n
-    return tag, i, i + ln
-
-
-def _children(buf: bytes, start: int, end: int) -> list[tuple[int, int, int]]:
-    out, i = [], start
-    while i < end:
-        el = _der(buf, i)
-        out.append(el)
-        i = el[2]
-    return out
-
-
-def _oid(b: bytes) -> str:
-    parts = [b[0] // 40, b[0] % 40]
-    v = 0
-    for byte in b[1:]:
-        v = (v << 7) | (byte & 0x7F)
-        if not byte & 0x80:
-            parts.append(v)
-            v = 0
-    return ".".join(map(str, parts))
-
-
-KEY_OIDS = {
-    "1.2.840.113549.1.1.1": "RSA", "1.2.840.113549.1.1.10": "RSA",
-    "1.2.840.10045.2.1": "ECDSA", "1.3.101.112": "Ed25519", "1.3.101.113": "Ed448",
-    "2.16.840.1.101.3.4.3.17": "ML-DSA-44", "2.16.840.1.101.3.4.3.18": "ML-DSA-65",
-    "2.16.840.1.101.3.4.3.19": "ML-DSA-87",
-}
-CURVES = {"1.2.840.10045.3.1.7": "P-256", "1.3.132.0.34": "P-384", "1.3.132.0.35": "P-521"}
-WEAK_SIG_OIDS = {"1.2.840.113549.1.1.5": "SHA-1", "1.2.840.10045.4.1": "SHA-1",
-                 "1.2.840.113549.1.1.4": "MD5"}
-
-
-def parse_certificate(der: bytes) -> dict:
-    """Minimal X.509 reader: key algorithm, key size / curve, signature algorithm OID."""
-    _, cs, ce = _der(der, 0)
-    tbs, sig_alg, _ = _children(der, cs, ce)
-    fields = _children(der, tbs[1], tbs[2])
-    if fields[0][0] == 0xA0:                       # explicit version tag
-        fields = fields[1:]
-    spki = fields[5]
-    alg_seq, bitstr = _children(der, spki[1], spki[2])
-    alg_parts = _children(der, alg_seq[1], alg_seq[2])
-    key_oid = _oid(der[alg_parts[0][1]:alg_parts[0][2]])
-    info = {"key": KEY_OIDS.get(key_oid, key_oid), "detail": ""}
-    if info["key"] == "RSA":
-        seq = _der(der, bitstr[1] + 1)             # skip unused-bits byte
-        modulus = _children(der, seq[1], seq[2])[0]
-        bits = int.from_bytes(der[modulus[1]:modulus[2]], "big").bit_length()
-        info["bits"] = bits
-        info["detail"] = f"RSA-{bits}"
-    elif info["key"] == "ECDSA" and len(alg_parts) > 1 and alg_parts[1][0] == 0x06:
-        info["detail"] = CURVES.get(_oid(der[alg_parts[1][1]:alg_parts[1][2]]), "unknown curve")
-    sig_oid_el = _children(der, sig_alg[1], sig_alg[2])[0]
-    info["sig_oid"] = _oid(der[sig_oid_el[1]:sig_oid_el[2]])
-    return info
-
-
-# --------------------------------------------------------------------------- scan
-
-def _cipher_alg(name: str) -> str | None:
-    n = name.upper()
-    for needle, alg in (("CHACHA20", "ChaCha20"), ("AES_256", "AES-256"), ("AES256", "AES-256"),
-                        ("AES_128", "AES-128"), ("AES128", "AES-128"), ("3DES", "3DES"),
-                        ("DES-CBC3", "3DES"), ("RC4", "RC4")):
-        if needle in n:
-            return alg
-    return None
-
-
-def handshake_info(host: str, port: int, timeout: float) -> dict:
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE   # inventory, not trust: we want to see every server
-    with socket.create_connection((host, port), timeout=timeout) as raw:
-        with ctx.wrap_socket(raw, server_hostname=None if _is_ip(host) else host) as s:
-            return {"version": s.version(), "cipher": s.cipher()[0],
-                    "cert": s.getpeercert(binary_form=True)}
-
-
 def scan(host: str, port: int = 443, timeout: float = 5.0) -> list[Finding]:
     loc = f"{host}:{port}"
-    info = handshake_info(host, port, timeout)
-    out: list[Finding] = []
-    ev = f"{info['version']} {info['cipher']}"
-
-    # Key exchange
     pq = [name for gid, name in PQ_GROUPS.items() if probe_group(host, port, gid, timeout)]
     if pq:
-        out.append(Finding(get(pq[0]),
-                           "tls", loc, evidence=f"server accepts {', '.join(pq)}",
-                           context="key exchange (post-quantum hybrid supported)"))
-    else:
-        cipher = info["cipher"].upper()
-        if info["version"] == "TLSv1.3":
-            alg = "X25519" if probe_group(host, port, X25519, timeout) else "ECDH"
-        elif cipher.startswith(("ECDHE", "TLS_ECDHE")):
-            alg = "ECDH"
-        elif cipher.startswith(("DHE", "TLS_DHE", "EDH")):
-            alg = "DH"
-        else:
-            alg = "RSA"   # static RSA key transport: no forward secrecy at all
-        out.append(Finding(get(alg), "tls", loc,
-                           evidence=f"{ev}; no ML-KEM group accepted ({', '.join(PQ_GROUPS.values())})",
-                           context="key exchange (classical only)"))
-
-    # Bulk cipher
-    if (c := _cipher_alg(info["cipher"])):
-        out.append(Finding(get(c), "tls", loc, evidence=ev, context="session cipher"))
-
-    # Certificate
-    if info["cert"]:
-        try:
-            cert = parse_certificate(info["cert"])
-        except (IndexError, ValueError):
-            cert = None
-        if cert:
-            key = cert["key"]
-            if key == "RSA":
-                key = "RSA-1024" if cert.get("bits", 2048) < 2048 else "RSA-SIGN"
-            if key in ("RSA-SIGN", "RSA-1024", "ECDSA", "Ed25519", "Ed448") or key.startswith("ML-DSA"):
-                out.append(Finding(get(key), "tls", loc, evidence=cert["detail"] or key,
-                                   context="certificate public key (leaf)"))
-            if (weak := WEAK_SIG_OIDS.get(cert["sig_oid"])):
-                out.append(Finding(get(weak), "tls", loc, evidence=f"signature OID {cert['sig_oid']}",
-                                   context="certificate signature hash"))
-    return out
+        return [Finding(get(pq[0]), "tls", loc, evidence=f"server accepts {', '.join(pq)}",
+                        context="key exchange (post-quantum)")]
+    if probe_group(host, port, X25519, timeout):
+        return [Finding(get("X25519"), "tls", loc, evidence="TLS 1.3 with X25519, no ML-KEM group accepted",
+                        context="key exchange (classical only)")]
+    if not probe_group(host, port, 0x0017, timeout):  # secp256r1: if even this fails, probably no TLS 1.3
+        raise ConnectionError("no TLS 1.3 key exchange accepted (TLS 1.2 only, or not a TLS server)")
+    return [Finding(get("ECDH"), "tls", loc, evidence="TLS 1.3 with P-256, no ML-KEM group accepted",
+                    context="key exchange (classical only)")]

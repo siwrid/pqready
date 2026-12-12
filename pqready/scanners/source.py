@@ -1,7 +1,11 @@
-"""Scan source files for crypto API calls.
+"""Find crypto in source code with regexes, one line at a time.
 
-Just regexes, one line at a time. Fast and easy to read, but it misses things like
-key sizes stored in variables. See the README limitations."""
+Each rule says: in these languages, this pattern means this algorithm. Before matching, the
+scanner skips lines that mention crypto without using it: comments, imports, Python
+docstrings and TypeScript type lists. That is most of the false alarms I saw on real projects.
+
+The big limit: if the algorithm name is in a variable, a regex can't see it.
+"""
 from __future__ import annotations
 
 import os
@@ -11,7 +15,6 @@ from pathlib import Path
 
 from ..algorithms import get
 from ..models import Finding
-from . import pem
 
 LANGS = {
     ".py": "py",
@@ -217,8 +220,6 @@ def scan_file(path: Path, display: str) -> list[Finding]:
             seen.add(name)
             findings.append(Finding(get(name), "source", display, lineno,
                                     evidence=line.strip()[:200], context=rule.context))
-    if lang == "pem":
-        findings.extend(pem.scan_text(text, display))
     return findings
 
 

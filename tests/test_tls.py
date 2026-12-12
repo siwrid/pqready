@@ -10,6 +10,8 @@ from pqready.scanners import tls
 
 OPENSSL = shutil.which("openssl")
 needs_openssl = pytest.mark.skipif(not OPENSSL, reason="openssl CLI not available")
+# the special "random" value that marks a ServerHello as a HelloRetryRequest (RFC 8446)
+HRR_RANDOM = bytes.fromhex("CF21AD74E59A6111BE1D8C021E65B891C2A211167ABB8C5E079E09E2C8A8339C")
 
 
 def _ext(t, data):
@@ -18,7 +20,7 @@ def _ext(t, data):
 
 def _server_hello(group, hrr=True, version=0x0304):
     exts = _ext(0x002B, struct.pack("!H", version)) + _ext(0x0033, struct.pack("!H", group))
-    body = (b"\x03\x03" + (tls.HRR_RANDOM if hrr else b"\x00" * 32) + b"\x20" + b"\x11" * 32
+    body = (b"\x03\x03" + (HRR_RANDOM if hrr else b"\x00" * 32) + b"\x20" + b"\x11" * 32
             + b"\x13\x01" + b"\x00" + struct.pack("!H", len(exts)) + exts)
     hs = b"\x02" + len(body).to_bytes(3, "big") + body
     return b"\x16\x03\x03" + struct.pack("!H", len(hs)) + hs
@@ -51,20 +53,6 @@ def _cert(tmp_path, keyargs, digest="-sha256"):
                    check=True, capture_output=True)
     der = subprocess.run([OPENSSL, "x509", "-in", crt, "-outform", "DER"], check=True, capture_output=True).stdout
     return key, crt, der
-
-
-@needs_openssl
-@pytest.mark.parametrize("keyargs,digest,key,detail,weak", [
-    (["rsa:2048"], "-sha256", "RSA", "RSA-2048", False),
-    (["rsa:2048"], "-sha1", "RSA", "RSA-2048", True),
-    (["ec", "-pkeyopt", "ec_paramgen_curve:P-384"], "-sha384", "ECDSA", "P-384", False),
-    (["ed25519"], None, "Ed25519", "", False),
-])
-def test_parse_certificate(tmp_path, keyargs, digest, key, detail, weak):
-    _, _, der = _cert(tmp_path, keyargs, digest)
-    info = tls.parse_certificate(der)
-    assert info["key"] == key and info["detail"] == detail
-    assert (info["sig_oid"] in tls.WEAK_SIG_OIDS) is weak
 
 
 def _free_port():
@@ -114,5 +102,5 @@ def test_live_probe_against_local_servers(s_server):
 
     pq = {f.algorithm.name: f for f in tls.scan("127.0.0.1", pq_port)}
     classic = {f.algorithm.name: f for f in tls.scan("127.0.0.1", classic_port)}
-    assert "X25519MLKEM768" in pq and "ECDSA" in pq
+    assert list(pq) == ["X25519MLKEM768"]
     assert "X25519" in classic and "classical only" in classic["X25519"].context

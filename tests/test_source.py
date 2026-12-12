@@ -1,8 +1,3 @@
-import shutil
-import subprocess
-
-import pytest
-
 from pqready.scanners import source
 
 
@@ -111,34 +106,6 @@ def test_pkcs1v15_and_bare_ecdsa(tmp_path):
     assert [f.algorithm.name for f in source.scan(tmp_path)] == ["RSA-SIGN", "RSA", "ECDSA"]
 
 
-@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
-@pytest.mark.parametrize("args,expected", [
-    (["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"], "RSA"),
-    (["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:1024"], "RSA-1024"),
-    (["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256"], "ECDSA"),
-    (["genpkey", "-algorithm", "ED25519"], "Ed25519"),
-    (["genpkey", "-algorithm", "X25519"], "X25519"),
-])
-def test_generic_pem_keys(tmp_path, args, expected):
-    priv = tmp_path / "k.pem"
-    subprocess.run(["openssl", *args, "-out", str(priv)], check=True, capture_output=True)
-    subprocess.run(["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(tmp_path / "k.pub.pem")],
-                   check=True, capture_output=True)
-    got = {(loc, alg) for loc, _, alg in _index(source.scan(tmp_path))}
-    assert got == {("k.pem", expected), ("k.pub.pem", expected)}
-
-
-@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
-def test_certificate_and_openssh_key(tmp_path):
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "k.key"),
-                    "-out", str(tmp_path / "c.crt"), "-subj", "/CN=x", "-days", "1", "-sha1"], check=True, capture_output=True)
-    (tmp_path / "id.pem").write_text("-----BEGIN OPENSSH PRIVATE KEY-----\n"
-                                     + __import__("base64").b64encode(b"openssh-key-v1\0....ssh-ed25519....").decode()
-                                     + "\n-----END OPENSSH PRIVATE KEY-----\n")
-    got = {(loc, alg) for loc, _, alg in _index(source.scan(tmp_path))}
-    assert {("c.crt", "RSA-SIGN"), ("c.crt", "SHA-1"), ("k.key", "RSA"), ("id.pem", "Ed25519")} == got
-
-
 def test_python_docstrings_skipped(tmp_path):
     (tmp_path / "a.py").write_text(
         'def f():\n'
@@ -158,30 +125,6 @@ def test_code_after_multiline_string_is_scanned(tmp_path):
         '"""\n'
         'assert k.get_name() == "ssh-ed25519"\n')
     assert _index(source.scan(tmp_path)) == {("a.py", 4, "Ed25519")}
-
-
-@pytest.mark.skipif(not shutil.which("openssl"), reason="openssl CLI not available")
-def test_corrupted_key_files_never_crash(tmp_path):
-    import base64
-    import random
-    from pqready.scanners import pem
-    key = tmp_path / "k.pem"
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:1024", "-nodes", "-keyout", str(key),
-                    "-out", str(tmp_path / "c.crt"), "-subj", "/CN=x", "-days", "1"], check=True, capture_output=True)
-    seeds = []
-    for f, kind in ((key, "PRIVATE KEY"), (tmp_path / "c.crt", "CERTIFICATE")):
-        seeds.append((kind, base64.b64decode("".join(f.read_text().splitlines()[1:-1]))))
-    rng = random.Random(0)
-    for _ in range(3000):
-        kind, der = rng.choice(seeds)
-        b = bytearray(der)
-        for _ in range(rng.randint(1, 5)):
-            if rng.random() < 0.6 and b:
-                b[rng.randrange(len(b))] = rng.randrange(256)
-            else:
-                b = b[:rng.randrange(len(b) + 1)]
-        text = f"-----BEGIN {kind}-----\n{base64.b64encode(bytes(b)).decode()}\n-----END {kind}-----\n"
-        pem.scan_text(text, "x.pem")      # must not raise
 
 
 def test_key_agreement_and_verify(tmp_path):

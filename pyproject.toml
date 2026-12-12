@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pqready"
 version = "0.2.0"
-description = "Find quantum-vulnerable cryptography in code, dependencies and live TLS/SSH endpoints; output a CycloneDX CBOM and a migration priority list."
+description = "Find quantum-vulnerable crypto in code and on TLS/SSH servers, rank what to fix first, and write a CycloneDX CBOM."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
