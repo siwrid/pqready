@@ -90,7 +90,7 @@ critical   10.0  SHA-1            github.com:22                  host key signat
 critical    9.5  RSA              payments/tokenize.py:12        RSA encryption
 critical    9.0  RSA-1024         legacy/export.js:4             RSA key generation
 critical    9.0  3DES             legacy/export.js:7             Triple-DES cipher
-medium      5.5  ECDH             internal/kex.go:11             elliptic-curve key agreement
+medium      5.5  X25519           internal/kex.go:11             X25519 key agreement
 low         2.5  RSA-SIGN         auth/tokens.py:9               JWT RSA signature
 ...
 25 crypto usages | 16% quantum-safe | 9 critical, 0 high, 3 medium, 9 low, 4 safe
@@ -141,83 +141,69 @@ servers.
 
 ## Tested on real projects
 
-I ran pqready on 9 open-source projects that use a lot of crypto and checked every finding
-by hand. A finding counts as correct if that line really uses, configures or names the
-algorithm (a call, an algorithm setting like `"RS256"`, or a key file). Comments, imports and
-type hints count as wrong.
+I ran pqready on 10 open-source projects that use a lot of crypto and checked every finding by
+hand. A finding counts as correct if that line really uses, configures or names the algorithm (a
+call, an algorithm setting like `"RS256"`, or a key file). Comments, imports, type declarations
+and tests that only check an algorithm gets *rejected* count as wrong.
 
-**First run (5 projects): 221 findings, 41 wrong (81% correct).** Most of the wrong ones came
-from paramiko. The ML-KEM rule matched comments and constants, imports split over several lines
-counted as usage, and `load_pem_private_key` was labelled RSA even though it loads any key type.
-It also missed `sha1()` and `md5()` when imported directly, and the python-ecdsa and python-rsa
-libraries. I fixed all of that and added tests for it.
+The catch with a benchmark like this: once I fix rules because of a project, its score stops
+meaning much. So the number I trust is each project's **first scan**, before I changed anything
+because of it. I added projects in rounds and fixed what each round found:
 
-**Second round: the misses.** Searching by hand, I found what the first version missed, so I
-added:
+| Round | Projects (first scan) | Findings | Correct | What I fixed after |
+|---|---|---:|---:|---|
+| 1 | paramiko, python-jose, node-jsonwebtoken, jjwt, golang-jwt | 221 | 81% | comments, imports, type hints; `sha1()`, python-ecdsa |
+| 2 | pyjwt, ssh2 | 105 | 96% | SSH algorithm names, generic key files and certificates, docstrings |
+| 3 | joserfc, go-jose | 159 | 100% | **missed all key agreement**, see below |
+| 4 | jose (JS) | 432 | 85% | TypeScript type lists, a key-size bug, ML-DSA names |
 
-- SSH algorithm names like `'ssh-rsa'`, `'ecdsa-sha2-nistp256'` and `'curve25519-sha256'`
-- `padding.PKCS1v15()`, and `ECDSA(...)` when imported directly
-- key files in the generic formats (`BEGIN PRIVATE KEY`, `BEGIN PUBLIC KEY`, `BEGIN CERTIFICATE`,
-  OpenSSH keys and `.pub` files). These don't say which algorithm they hold, so pqready decodes
-  them and reads it from inside, including the RSA key size and whether a certificate is signed
-  with SHA-1
-- skipping Python docstrings
+Round 3 is the one that taught me the most. Every finding was correct, but when I searched both
+projects by hand, **pqready had found no key agreement (ECDH or X25519) at all**. That's the most
+important thing to find, because key agreement is what "harvest now, decrypt later" attacks.
+Correct findings don't mean complete findings. The causes were `exchange(ECDH(), ...)` with
+`ECDH` imported directly, Go's older `Curve.ScalarMult`, and JWE names like `"ECDH-ES"` that had
+no rule.
 
-Since I tuned the rules on 5 of the projects, their score says nothing on its own. So 2 projects
-(pyjwt and ssh2) were held out to measure on. To be fair about it: they're not completely clean
-any more. The misses I fixed in the second round (SSH names, PKCS1v15, bare `ECDSA`) were found
-in them. Adding a rule to catch something can only add false alarms, never hide them, so that
-doesn't flatter the score. But skipping docstrings (added because of paramiko) also removed 4
-false alarms in pyjwt. A fresh project would make a cleaner test.
+Round 4 found a real bug: `"RSA-OAEP-512"` (512 means SHA-512) was reported as a 512-bit RSA key,
+which scores as critical. It also showed that TypeScript type lists like `| 'ES256'` aren't use.
 
-| Project | Set | Findings | Wrong | Correct |
+Scores now, after all four rounds (all but pyjwt and ssh2 were used for tuning):
+
+| Project | Language | Findings | Wrong | Correct |
 |---|---|---:|---:|---:|
-| paramiko (Python, SSH) | tuning | 210 | 0 | 100% |
-| python-jose (Python, JWT) | tuning | 52 | 7 | 87% |
-| node-jsonwebtoken (JS) | tuning | 73 | 0 | 100% |
-| jjwt (Java) | tuning | 55 | 0 | 100% |
-| golang-jwt (Go) | tuning | 40 | 0 | 100% |
-| **pyjwt (Python)** | **held-out** | **115** | **12** | **90%** |
-| **ssh2 (JS, SSH)** | **held-out** | **164** | **4** | **98%** |
-| **joserfc (Python, JOSE)** | **fresh** | **77** | **0** | **100%** |
-| **go-jose (Go, JOSE)** | **fresh** | **82** | **0** | **100%** |
+| paramiko | Python, SSH | 210 | 0 | 100% |
+| python-jose | Python, JWT | 61 | 7 | 89% |
+| node-jsonwebtoken | JS | 73 | 0 | 100% |
+| jjwt | Java | 68 | 0 | 100% |
+| golang-jwt | Go | 54 | 0 | 100% |
+| joserfc | Python, JOSE | 139 | 0 | 100% |
+| go-jose | Go, JOSE | 120 | 2 | 98% |
+| jose | JS, JOSE | 456 | 14 | 97% |
+| pyjwt | Python | 120 | 12 | 90% |
+| ssh2 | JS, SSH | 164 | 4 | 98% |
 
-The held-out numbers are the honest ones: **94% of findings were correct (263 of 279)**. The
-wrong ones are of two kinds:
+What's still wrong:
 
-- python-jose and pyjwt both keep a list of SSH key prefixes (`b"ssh-rsa"`, ...) only to *refuse*
-  SSH keys as HMAC secrets. pqready can't tell a denylist from real use. I left this unfixed:
-  any rule to hide it would be fitted to these exact files.
+- python-jose and pyjwt keep a list of SSH key prefixes (`b"ssh-rsa"`, ...) only to *refuse* SSH
+  keys as HMAC secrets. pqready can't tell that from real use.
 - ssh2 has algorithm names inside `/* ... */` comments. pqready only skips a block comment when
-  each line starts with `*`. That's a real bug and the next thing I'll fix.
+  each line starts with `*`.
+- jose has a folder of TypeScript type tests that never run.
 
-**Two fresh projects.** Because the held-out set wasn't fully clean, I added joserfc and go-jose
-afterwards. I scanned each once and changed nothing. All 159 findings were correct.
-
-**What it misses.** These numbers measure how many findings are right, not how many it finds.
-When I searched the two fresh projects by hand for crypto pqready missed, the result was worse
-than the precision suggests: **it found no key agreement (ECDH or X25519) at all in either
-project.** That's the most important thing to find, because key agreement is what "harvest now,
-decrypt later" attacks. The reasons:
-
-- key agreement written as `exchange(ECDH(), ...)` or with Go's older `Curve.ScalarMult`
-- verify calls in Go (`rsa.VerifyPSS`, `ecdsa.Verify`, `ed25519.Verify`). The signing side of the
-  same code was found
-- JWE algorithm names (`"RSA-OAEP"`, `"ECDH-ES"`) and `"EdDSA"`, which have no rule yet
-- calls on a key whose type is only known at runtime, which a regex can't see. That also hides
-  most of jjwt's actual crypto code
-
-The full list is in [bench/misses.txt](bench/misses.txt). Fixing these is next.
+What's still missed: calls where the algorithm is in a variable, like
+`crypto.subtle.sign(algorithm, ...)`. A regex can't see those, and they hide most of jjwt's real
+crypto code. The full list is in [bench/misses.txt](bench/misses.txt).
 
 **Compared with Semgrep.** I ran Semgrep's standard Python, JS, Java and Go rules on the first 7
 projects. It found 10 issues in total: 6 SHA-1/MD5 uses (pqready finds all of them, but only
-since the first round of fixes), 2 JWT "none" algorithm cases and 2 ciphers without an IV.
-pqready doesn't look for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
+since round 1), 2 JWT "none" algorithm cases and 2 ciphers without an IV. pqready doesn't look
+for those last two kinds of bug. Semgrep didn't flag any RSA, ECDSA or ECDH use, because its
 rules aren't about quantum risk. That's the gap pqready is for.
 
-**CBOMkit** needs Docker, so it's not in this table yet.
+**CBOMkit** needs Docker, so it's not in this comparison yet.
 
 To rerun the numbers: `python bench/run.py` (clones each project at the exact commit I used).
+The hand labels are in [bench/false_positives.txt](bench/false_positives.txt).
 
 ## Running the tests
 
@@ -234,7 +220,7 @@ I also wrote a short [threat model](docs/threat-model.md) for the scanner itself
 ## Ideas for later
 
 - Add CBOMkit to the benchmark
-- Find key agreement and the other misses in bench/misses.txt
+- Test on another fresh project (round 5)
 - Skip `/* ... */` block comments properly
 - Check the full certificate chain
 - Connect it with SBOMs for the EU Cyber Resilience Act

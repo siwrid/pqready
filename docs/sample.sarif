@@ -142,17 +142,17 @@
               }
             },
             {
-              "id": "PQR-ECDH",
-              "name": "QuantumVulnerableECDH",
+              "id": "PQR-X25519",
+              "name": "QuantumVulnerableX25519",
               "shortDescription": {
-                "text": "ECDH use (broken against quantum attacks)"
+                "text": "X25519 use (broken against quantum attacks)"
               },
               "fullDescription": {
-                "text": "ECDH (key-agree). Quantum status: broken. Classical status: ok."
+                "text": "X25519 (key-agree). Quantum status: broken. Classical status: ok."
               },
               "help": {
-                "text": "Recommended replacement: Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange",
-                "markdown": "**Replace with:** Hybrid X25519MLKEM768 / SecP256r1MLKEM768 key exchange"
+                "text": "Recommended replacement: Hybrid X25519MLKEM768 key exchange",
+                "markdown": "**Replace with:** Hybrid X25519MLKEM768 key exchange"
               },
               "properties": {
                 "tags": [
@@ -458,10 +458,10 @@
           }
         },
         {
-          "ruleId": "PQR-ECDH",
+          "ruleId": "PQR-X25519",
           "level": "warning",
           "message": {
-            "text": "ECDH (elliptic-curve key agreement), priority 5.5/10. Mosca: shelf life x=5y + migration y=4y = 9y vs. z=9y to a CRQC (2035) -> not yet at risk (margin +0y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later)."
+            "text": "X25519 (X25519 key agreement), priority 5.5/10. Mosca: shelf life x=5y + migration y=4y = 9y vs. z=9y to a CRQC (2035) -> not yet at risk (margin +0y). Protects confidentiality: traffic or ciphertext recorded today can be decrypted later (harvest now, decrypt later)."
           },
           "locations": [
             {
@@ -477,7 +477,7 @@
             }
           ],
           "partialFingerprints": {
-            "pqready/v1": "b996bf65cdd7"
+            "pqready/v1": "69fe8592811c"
           },
           "properties": {
             "priority": 5.5,

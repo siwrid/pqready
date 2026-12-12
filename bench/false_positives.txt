@@ -29,3 +29,76 @@ ssh2  lib/keygen.js:112  RSA-SIGN  block comment
 ssh2  lib/keygen.js:149  RSA-SIGN  block comment
 ssh2  lib/keygen.js:318  Ed25519   block comment
 ssh2  lib/keygen.js:343  Ed25519   block comment
+
+# go-jose: tests that check "EdDSA" is rejected on an ML-DSA key
+go-jose  mldsa_test.go:413  Ed25519  negative test
+go-jose  mldsa_test.go:532  Ed25519  negative test
+
+# jose: first scanned as a fresh project, labels from that scan (RSA-1024 and type lines are fixed now)
+jose  src/key/generate_key_pair.ts:19  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:20  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:21  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:22  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:23  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:24  RSA-SIGN  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:25  RSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:26  RSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:27  RSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:28  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  src/key/generate_key_pair.ts:29  ECDSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:30  ECDSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:31  ECDSA  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:33  Ed25519  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:37  ECDH  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:38  ECDH  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:39  ECDH  TypeScript type declaration
+jose  src/key/generate_key_pair.ts:40  ECDH  TypeScript type declaration
+jose  src/key/import.ts:52  ECDSA  TypeScript type declaration
+jose  src/key/import.ts:53  ECDSA  TypeScript type declaration
+jose  src/key/import.ts:54  ECDSA  TypeScript type declaration
+jose  src/key/import.ts:55  Ed25519  TypeScript type declaration
+jose  src/key/import.ts:57  ECDH  TypeScript type declaration
+jose  src/key/import.ts:58  ECDH  TypeScript type declaration
+jose  src/key/import.ts:59  ECDH  TypeScript type declaration
+jose  src/key/import.ts:60  ECDH  TypeScript type declaration
+jose  src/lib/jwe_algorithms.ts:132  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  src/types.d.ts:12  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:13  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:14  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:15  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:16  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:17  RSA-SIGN  TypeScript type declaration
+jose  src/types.d.ts:18  ECDSA  TypeScript type declaration
+jose  src/types.d.ts:19  ECDSA  TypeScript type declaration
+jose  src/types.d.ts:20  ECDSA  TypeScript type declaration
+jose  src/types.d.ts:21  Ed25519  TypeScript type declaration
+jose  src/types.d.ts:43  ECDH  TypeScript type declaration
+jose  src/types.d.ts:44  ECDH  TypeScript type declaration
+jose  src/types.d.ts:45  ECDH  TypeScript type declaration
+jose  src/types.d.ts:46  ECDH  TypeScript type declaration
+jose  src/types.d.ts:47  RSA  TypeScript type declaration
+jose  src/types.d.ts:48  RSA  TypeScript type declaration
+jose  src/types.d.ts:49  RSA  TypeScript type declaration
+jose  src/types.d.ts:50  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/jwk.ts:34  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/keyobject-stub.ts:76  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/pem.ts:53  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/pem.ts:54  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/pem.ts:55  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  tap/rsaes.ts:16  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  test-d/api.ts:107  ECDSA  type-only test, never runs
+jose  test-d/api.ts:108  ECDSA  type-only test, never runs
+jose  test-d/api.ts:109  ECDSA  type-only test, never runs
+jose  test-d/api.ts:121  RSA  type-only test, never runs
+jose  test-d/api.ts:133  ECDSA  type-only test, never runs
+jose  test-d/api.ts:137  ECDSA  type-only test, never runs
+jose  test-d/api.ts:290  ECDSA  type-only test, never runs
+jose  test-d/api.ts:291  ECDSA  type-only test, never runs
+jose  test-d/api.ts:292  ECDSA  type-only test, never runs
+jose  test-d/api.ts:304  ECDSA  type-only test, never runs
+jose  test/jwk/raw_import.test.ts:99  RSA-SIGN  test that the algorithm is rejected
+jose  test/jwk/raw_import.test.ts:100  ECDSA  test that the algorithm is rejected
+jose  test/jwk/raw_import.test.ts:101  ECDSA  test that the algorithm is rejected
+jose  test/jws/restrictions.test.ts:138  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  test/root_facades.test.ts:65  RSA-1024  RSA-OAEP-512 means SHA-512, not a 512-bit key
+jose  test-d/api.ts:88  ML-DSA-44  type-only test, never runs
