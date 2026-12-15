@@ -1,0 +1,62 @@
+# checked 2026-12-14
+group,site,final_host,cdn,result,pq_groups
+banks and payments,seb.se,seb.se,Google,post-quantum,X25519MLKEM768
+banks and payments,handelsbanken.se,www.handelsbanken.se,,post-quantum,X25519MLKEM768
+banks and payments,swedbank.se,www.swedbank.se,Fastly,post-quantum,X25519MLKEM768
+banks and payments,nordea.se,www.nordea.se,,post-quantum,X25519MLKEM768
+banks and payments,danskebank.se,danskebank.se,,post-quantum,X25519MLKEM768
+banks and payments,lansforsakringar.se,www.lansforsakringar.se,,TLSv1.2 only,
+banks and payments,icabanken.se,icabanken.se,,post-quantum,X25519MLKEM768
+banks and payments,sbab.se,www.sbab.se,Akamai,post-quantum,X25519MLKEM768
+banks and payments,skandia.se,www.skandia.se,CloudFront,post-quantum,X25519MLKEM768
+banks and payments,avanza.se,www.avanza.se,,classical,
+banks and payments,nordnet.se,www.nordnet.se,Google,post-quantum,X25519MLKEM768
+banks and payments,klarna.com,www.klarna.com,CloudFront,post-quantum,X25519MLKEM768 SecP256r1MLKEM768
+banks and payments,swish.nu,www.swish.nu,Fastly,post-quantum,X25519MLKEM768
+banks and payments,bankid.com,www.bankid.com,CloudFront,classical,
+banks and payments,riksbank.se,www.riksbank.se,Cloudflare,post-quantum,X25519MLKEM768
+government,regeringen.se,www.regeringen.se,Cloudflare,post-quantum,X25519MLKEM768
+government,riksdagen.se,www.riksdagen.se,,classical,
+government,skatteverket.se,www.skatteverket.se,,classical,
+government,forsakringskassan.se,www.forsakringskassan.se,,classical,
+government,polisen.se,polisen.se,,classical,
+government,migrationsverket.se,www.migrationsverket.se,,classical,
+government,1177.se,www.1177.se,,classical,
+government,krisinformation.se,krisinformation.se,,classical,
+government,mcf.se,www.mcf.se,,post-quantum,X25519MLKEM768
+government,arbetsformedlingen.se,arbetsformedlingen.se,,TLSv1.2 only,
+government,csn.se,www.csn.se,,classical,
+government,bolagsverket.se,bolagsverket.se,,classical,
+government,verksamt.se,verksamt.se,,classical,
+government,transportstyrelsen.se,www.transportstyrelsen.se,,TLSv1.2 only,
+government,pts.se,pts.se,,classical,
+government,fi.se,fi.se,,classical,
+government,scb.se,www.scb.se,,classical,
+government,digg.se,www.digg.se,,classical,
+government,pensionsmyndigheten.se,www.pensionsmyndigheten.se,,classical,
+universities,kth.se,www.kth.se,,classical,
+universities,su.se,www.su.se,,post-quantum,X25519MLKEM768
+universities,uu.se,www.uu.se,CloudFront,post-quantum,X25519MLKEM768
+universities,lu.se,www.lu.se,,classical,
+universities,chalmers.se,www.chalmers.se,,classical,
+universities,gu.se,www.gu.se,,classical,
+universities,ki.se,ki.se,,classical,
+universities,liu.se,liu.se,Akamai,classical,
+universities,umu.se,www.umu.se,Cloudflare,post-quantum,X25519MLKEM768
+companies,spotify.com,open.spotify.com,Fastly,post-quantum,X25519MLKEM768
+companies,ericsson.com,www.ericsson.com,Cloudflare,post-quantum,X25519MLKEM768
+companies,volvocars.com,www.volvocars.com,Akamai,post-quantum,X25519MLKEM768
+companies,ikea.com,www.ikea.com,Cloudflare,post-quantum,X25519MLKEM768
+companies,hm.com,hm.com,Akamai,post-quantum,X25519MLKEM768
+companies,telia.se,www.telia.se,CloudFront,post-quantum,X25519MLKEM768
+companies,tele2.se,www.tele2.se,,classical,
+companies,scania.com,www.scania.com,Fastly,post-quantum,X25519MLKEM768
+companies,saab.com,www.saab.com,Cloudflare,post-quantum,X25519MLKEM768
+companies,postnord.se,www.postnord.se,Cloudflare,post-quantum,X25519MLKEM768
+companies,sj.se,www.sj.se,Fastly,post-quantum,X25519MLKEM768
+media,svt.se,www.svt.se,Akamai,post-quantum,X25519MLKEM768
+media,sverigesradio.se,sverigesradio.se,Akamai,post-quantum,X25519MLKEM768
+media,dn.se,www.dn.se,,post-quantum,X25519MLKEM768
+media,aftonbladet.se,www.aftonbladet.se,Akamai,post-quantum,X25519MLKEM768 SecP256r1MLKEM768
+media,expressen.se,www.expressen.se,,post-quantum,X25519MLKEM768
+media,svd.se,www.svd.se,Akamai,post-quantum,X25519MLKEM768 SecP256r1MLKEM768

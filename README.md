@@ -82,6 +82,12 @@ in `bench/projects.txt`; `python bench/run.py` repeats it).
 - **A regex can't follow variables.** Code like `crypto.subtle.sign(algorithm, ...)` is
   invisible to it. That's the main limit of this approach.
 
+## A small survey: Swedish websites
+
+I used the TLS check on 60 Swedish websites in December 2026. 55% already use post-quantum key
+exchange, but only 2 of 19 government agencies do, against 25 of 27 sites behind a big CDN like
+Cloudflare or Akamai. Details in [survey/](survey/README.md).
+
 ## Limits, and better tools
 
 - Regex, one line at a time, so it misses anything where the algorithm is in a variable.
