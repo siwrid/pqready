@@ -183,6 +183,7 @@ def scan_file(path: Path, display: str) -> list[Finding]:
     findings: list[Finding] = []
     closer = ""                     # inside a multi-line import: skip until this character
     in_doc = ""                     # inside a Python docstring: the quote that ends it
+    in_block = False                # inside a /* ... */ comment (JS, Java, Go)
     for lineno, line in enumerate(text.splitlines(), 1):
         if lang == "py":
             stripped = line.strip()
@@ -195,6 +196,15 @@ def scan_file(path: Path, display: str) -> list[Finding]:
                 in_doc = quote       # a triple-quoted string continues on the next lines
             if stripped.startswith(('"""', "'''")):
                 continue             # a docstring line is documentation, not code
+        if lang in ("js", "java", "go"):
+            if in_block:
+                if "*/" in line:
+                    in_block = False
+                continue
+            start = line.find("/*")
+            if start != -1 and not line[:start].strip() and "*/" not in line[start:]:
+                in_block = True      # a comment that continues on the next lines
+                continue
         if closer:
             if closer in line:
                 closer = ""

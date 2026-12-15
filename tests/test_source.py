@@ -180,3 +180,13 @@ def test_one_line_typescript_unions_skipped(tmp_path):
         "name: 'RSA-OAEP' | 'ECDH' | 'AES-KW'\n"
         "const alg = opts.alg || 'ES256'\n")
     assert _index(source.scan(tmp_path)) == {("a.ts", 3, "ECDSA")}
+
+
+def test_block_comments_skipped(tmp_path):
+    (tmp_path / "keys.js").write_text(
+        "/*\n"
+        '  string  "ssh-rsa"\n'
+        "  mpint   e\n"
+        "*/\n"
+        "const k = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });\n")
+    assert [f.line for f in source.scan(tmp_path)] == [5]   # the comment is skipped, the code after it isn't
